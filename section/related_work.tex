@@ -2,53 +2,42 @@
 
 \subsection{Query Containment}\label{sec:related_works_qc}
 
-Query containment is the problem of deciding, for every possible database, whether the result of a query $Q_1$ is a subbag of the result of a query $Q_2$, denoted $Q_1 \sqsubseteq Q_2$; in this case $Q_1$ is the \emph{contained query} and $Q_2$ the \emph{containing query}.
 Query containment has been used in multiple query optimization tasks, including view selection, caching, and query rewriting~\cite{Afrati2019-ch2, chirkova2012materialized, Halevy2001}.
+Under bag or bag-set semantics it is a strictly stronger relationship than under set semantics~\cite{Chaudhuri1993}.
+Containment of \acp{UCQ} is undecidable under bag semantics~\cite{ioannidis1995containment} and also under bag-set semantics~\cite{Jayram2006}.
+For \acp{CQ}, containment under both semantics is NP-hard~\cite{Afrati2010, Konstantinidis2019} and its decidability remains open~\cite{khamis2021bag, marcinkowski2024bag}\unread{Marcinkowski2025}, while sufficient conditions and decidable fragments are known~\cite{Chaudhuri1993, Afrati2010, khamis2021bag, KOPPARTY20111097, Konstantinidis2019, konstantinidis_et_al:LIPIcs.ICDT.2025.5}.
+\Cref{tab_decidable_containment_bag_bag_set} summarizes the results relevant to this paper.
+Bag semantics is the special case of the semiring of natural numbers in the framework of annotated relations, over which containment of \acp{CQ} has been classified per class of semirings~\unread{Green2009}\unread{Kostylev2014}.
+The databases the \ac{BFR} produces are annotated by the number of members holding each triple, but with multiplicities that are bounded and correlated across sub-federations, a restriction these classifications do not consider.
 
-Query containment under bag or bag-set semantics is a strictly stronger relationship than its set-semantic counterpart~\cite{Chaudhuri1993}.
-Containment of \acp{UCQ} is undecidable under bag semantics~\cite{ioannidis1995containment} and, through the reduction between bag and bag-set containment~\cite{Jayram2006}, under bag-set semantics.
-For \acp{CQ}, no general necessary and sufficient condition for containment under bag-set and bag semantics is known~\cite{ioannidis1995containment, khamis2021bag}; however, sufficient conditions have been identified, such as the existence of an onto containment mapping under bag semantics, or of a variable-onto one under bag-set semantics, both NP-complete to decide~\cite{Chaudhuri1993}.
-Containment of \acp{CQ} is NP-hard~\cite{Afrati2010, Konstantinidis2019} and its decidability remains open~\cite{khamis2021bag, marcinkowski2024bag}, while some fragments have been proven decidable~\cite{khamis2021bag, KOPPARTY20111097, Chaudhuri1993, Afrati2010, Konstantinidis2019, konstantinidis_et_al:LIPIcs.ICDT.2025.5}.
-\Cref{tab_decidable_containment_bag_bag_set} summarizes the known results on bag and bag-set \ac{CQ} and \ac{UCQ} containment relevant to this paper.
-
-\begin{table*}[!t]
-  \caption{Known results on bag and bag-set containment of \acp{CQ} and \acp{UCQ} for the fragments discussed in this paper.
+\begin{table}[!t]
+  \centering
+  \small
+  \caption{Known results on bag and bag-set containment of \acp{CQ} and \acp{UCQ} relevant to this paper.
 The general \ac{CQ} case remains open, so deciding containment relies on sufficient conditions and on the fragments with exact results.}
   \label{tab_decidable_containment_bag_bag_set}
   \begin{tabular}{llll}
     \toprule
     Case & Semantics & Result & Complexity\\
     \midrule
-    General \ac{UCQ}~\cite{ioannidis1995containment} & Bag & Exact & Undecidable\\
-    General \ac{UCQ}~\cite{ioannidis1995containment, Jayram2006} & Bag-set & Exact & Undecidable\\
-    General \ac{CQ}~\cite{Afrati2010, Konstantinidis2019, marcinkowski2024bag} & Bag, bag-set & Open & NP-hard\\
-    Onto containment mapping~\cite{Chaudhuri1993} & Bag & Sufficient, not necessary & NP-complete\\
-    Variable-onto containment mapping~\cite{Chaudhuri1993} & Bag-set & Sufficient, not necessary & NP-complete\\
-    \ac{CQ}, $Q_1$ projection-free~\cite{Afrati2010} & Bag-set & Exact & NP-complete\\
-    \ac{CQ}, $Q_1$ projection-free~\cite{Konstantinidis2019} & Bag & Exact & In $\Pi^p_2$, NP-hard\\
-    \ac{CQ}, $Q_1,Q_2$ projection-free~\cite{Afrati2010} & Bag-set & Exact & $O(n^2\log(n))$\\
-    \ac{CQ}, $Q_1,Q_2$ projection-free~\cite{Afrati2010} & Bag & Exact & $O(n^2\log(n))$\\
-    \ac{CQ}, $Q_1$ without self-joins~\cite{ioannidis1995containment, Afrati2010} & Bag, bag-set & Exact & $O(n\log(n))$\\
+    \ac{UCQ}~\cite{ioannidis1995containment, Jayram2006} & Bag, bag-set & Exact & Undecidable\\
+    \ac{CQ}~\cite{Afrati2010, Konstantinidis2019} & Bag, bag-set & Open & NP-hard\\
+    Onto mapping~\cite{Chaudhuri1993} & Bag & Sufficient & NP-complete\\
+    Variable-onto mapping~\cite{Chaudhuri1993} & Bag-set & Sufficient & NP-complete\\
+    $Q_1$ projection-free~\cite{Afrati2010} & Bag-set & Exact & NP-complete\\
+    $Q_1$ projection-free~\cite{Konstantinidis2019} & Bag & Exact & In $\Pi^p_2$, NP-hard\\
+    $Q_1, Q_2$ projection-free~\cite{Afrati2010} & Bag, bag-set & Exact & $O(n^2\log(n))$\\
+    $Q_1$ without self-joins~\cite{ioannidis1995containment, Afrati2010} & Bag, bag-set & Exact & $O(n\log(n))$\\
     \bottomrule
   \end{tabular}
-\end{table*}
+\end{table}
 
-Beyond relational databases, query containment has been studied in other graph query languages, including XPath~\cite{schwentick2004xpath} and Cypher~\cite{tang2025proving}.
-In the context of SPARQL, set-semantic query containment has received considerable attention~\cite{WudageChekol2013, letelier2013static, pichler2014containment, chekol2012sparql, chekol2012sparql2, Stadler2018, jenaQC, Spasic2023}.
-Extensions incorporating RDF schemas, OWL entailment regimes~\cite{WudageChekol2013}, and property paths~\cite{Kostylev2025, chekol2016containment} have also been proposed, though these fall outside the scope of this paper.
-
+In the context of SPARQL, set-semantic query containment has received considerable attention~\cite{WudageChekol2013, letelier2013static, pichler2014containment, chekol2012sparql, chekol2012sparql2, Stadler2018, jenaQC, Spasic2023}, including extensions to RDF schemas, OWL entailment regimes~\cite{WudageChekol2013}, and property paths~\cite{Kostylev2025, chekol2016containment}, which fall outside the scope of this paper.\footnote{Under bag semantics, SPARQL has only been studied for equivalence, by QCan~\cite{salas2018canonicalisation}, which canonicalises monotone queries.}
 
 \subsection{Federated Query Processing}\label{sec:related_works_fed}
 
-Federated SPARQL queries have been approached from two perspectives, namely explicit federation through the \texttt{SERVICE} clause, and automatic source selection.
-The SPARQL 1.1 Federated Query specification~\cite{w3SPARQLFederated} introduces the \texttt{SERVICE} clause as the W3C standard mechanism for directing subexpressions to specific endpoints.
-The SPARQL specification mentions the use of variables as endpoint URLs in \texttt{SERVICE} clauses but does not give an official interpretation of their behavior.\footnote{\url{https://www.w3.org/TR/sparql11-federated-query/\#variableService}}
-\citeauthor{BuilAranda2013}~\cite{BuilAranda2013} introduced \emph{Service-Safeness}, a syntactic rule outside the SPARQL specification that makes such queries computable by guaranteeing a finite set of federation members.
-Because Service-Safeness is not part of the specification and multiple SPARQL query engines use their own interpretation, this paper does not consider variables as endpoint URLs.
-\citeauthor{Cheng2021}~\cite{Cheng2021} proposed FedQPL, a formalism to express federated queries under automatic source selection.
-Automatic source selection algorithms~\cite{schwarte2011fedx, gorlitz2011splendid, acosta2011anapsid, charalambidis2015semagrow, saleem2018costfed, taelman_iswc_resources_comunica_2018} alleviate the practical difficulty of determining which federation member each subquery should be sent to~\cite{hanski2025observations}.
-Thus, users can query a federation without knowing how the data is distributed.
-Furthermore, \citeauthor{Cheng2021}~\cite{Cheng2021} introduced \ac{ESA}, a canonical source assignment that requires no prior information about the federation.
-In \ac{ESA}, each triple pattern is evaluated against every federation member and the results are combined via union, guaranteeing complete results regardless of how data is distributed across the federation.
-
-To the best of our knowledge, no contribution has addressed query containment for federated SPARQL queries; this is the gap our paper addresses.
+The SPARQL 1.1 Federated Query specification~\cite{w3SPARQLFederated} introduces the \texttt{SERVICE} clause to direct subexpressions to specific endpoints, and \citeauthor{BuilAranda2013}~\cite{BuilAranda2013} formalize its semantics and introduce \emph{Service-Safeness} to bound the endpoints of \texttt{SERVICE} clauses with variable \acp{IRI}.
+Automatic source selection~\cite{schwarte2011fedx, gorlitz2011splendid, acosta2011anapsid, charalambidis2015semagrow, saleem2018costfed, taelman_iswc_resources_comunica_2018} instead lets users query a federation without knowing how the data is distributed~\cite{hanski2025observations}.
+\citeauthor{Cheng2021}~\cite{Cheng2021} propose FedQPL, an algebra for federated query plans, together with \ac{ESA}, which sends every triple pattern to every member and unions the results (\Cref{sec:ucfq}).
+FedQPL relies on set semantics, under which distributing a triple pattern over members cannot create duplicates, whereas SPARQL evaluates under bag-set semantics (\Cref{sec_fedqpl}).
+To the best of our knowledge, no contribution has addressed query containment for federated SPARQL queries.

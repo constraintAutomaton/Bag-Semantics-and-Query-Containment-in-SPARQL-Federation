@@ -1,63 +1,46 @@
 \section{Preliminaries}\label{sec:preliminaries}
 
-\subsection{SPARQL Language}
+\paragraph{RDF and SPARQL.}
+An \ac{RDF}~\cite{w3ConceptsAbstract} \ac{KG} is a set of \emph{triples} $(s, p, o)$ with $s \in \mathcal{I} \cup \mathcal{B}$, $p \in \mathcal{I}$, and $o \in \mathcal{I} \cup \mathcal{B} \cup \mathcal{L}$, where $\mathcal{I}$, $\mathcal{B}$, and $\mathcal{L}$ are the sets of \acp{IRI}, blank nodes, and literals.
+A \emph{triple pattern} $\mathit{tp} = (s, p, o)$ additionally allows variables from a set $\mathcal{V}$ in any position.
+We exclude blank nodes from triple patterns, as SPARQL counts their bindings like those of projected-away variables.\footnote{\url{https://www.w3.org/TR/sparql11-query/\#BGPsparql}}
+A \emph{solution mapping} $\mu$ is a partial function from $\mathcal{V}$ to \ac{RDF} terms, and $\mu(\mathit{tp})$ is the triple obtained by replacing every variable $v$ of $\mathit{tp}$ by $\mu(v)$.
 
-SPARQL~\cite{w3SPARQLQuery} is the W3C standard language for querying \ac{RDF}~\cite{w3ConceptsAbstract} \acp{KG}.
-An \ac{RDF} \ac{KG} is a set of \emph{triples} $(s, p, o)$ with $s \in \mathcal{I} \cup \mathcal{B}$, $p \in \mathcal{I}$, and $o \in \mathcal{I} \cup \mathcal{B} \cup \mathcal{L}$, where $\mathcal{I}$, $\mathcal{B}$, and $\mathcal{L}$ are the sets of \acp{IRI}, blank nodes, and literals.
-A \emph{triple pattern} extends a triple by allowing variables (drawn from a set $\mathcal{V}$, disjoint from $\mathcal{I}$, $\mathcal{B}$, and $\mathcal{L}$) in any position, giving
-$\mathit{tp} = (s, p, o)$ where $s \in \mathcal{I} \cup \mathcal{V}$, $p \in \mathcal{I} \cup \mathcal{V}$, and $o \in \mathcal{I} \cup \mathcal{L} \cup \mathcal{V}$.
-We exclude blank nodes from triple patterns, as SPARQL counts their bindings like those of non-distinguished variables,\footnote{\url{https://www.w3.org/TR/sparql11-query/\#BGPsparql}} which would make a query without projection return duplicates.
+A \ac{CQ} $Q$ is a SPARQL \texttt{SELECT} query whose body is a \ac{BGP} $B$, a finite set of triple patterns, and whose head is a set $H \subseteq \operatorname{vars}(B)$ of \emph{distinguished} variables, where $\operatorname{vars}(X)$ denotes the variables occurring in $X$.
+We write $\operatorname{head}(Q)$ for $H$, and $Q$ is \emph{projection-free} when $H = \operatorname{vars}(Q)$.
+We view a bag $\Omega$ as a function to $\mathbb{N}$, where $\Omega(x)$ is the multiplicity of $x$, zero when $x$ does not occur in $\Omega$, and write $\Omega_1 \subseteq_b \Omega_2$ if $\Omega_1(x) \leq \Omega_2(x)$ for every $x$, and $\Omega_1 \uplus \Omega_2$ for the bag union, with $(\Omega_1 \uplus \Omega_2)(x) = \Omega_1(x) + \Omega_2(x)$.
+A set is a bag whose multiplicities are at most one.
+Following SPARQL~\cite{w3SPARQLQuery}, evaluating a triple pattern $\mathit{tp}$ over a \ac{KG} $G$ returns the bag $\eval{\mathit{tp}}{G}$ with $\eval{\mathit{tp}}{G}(\mu) = G(\mu(\mathit{tp}))$ for every $\mu$ with domain $\operatorname{vars}(\mathit{tp})$.
+Two solution mappings are \emph{compatible} if they agree on their shared variables, and the \texttt{JOIN} and \texttt{UNION} of two bags are
+$$
+  \texttt{JOIN}(\Omega_1, \Omega_2)(\mu) = \sum_{\substack{\mu_1, \mu_2 \text{ compatible}\\ \mu_1 \cup \mu_2 = \mu}} \Omega_1(\mu_1) \cdot \Omega_2(\mu_2)
+  \quad\text{and}\quad
+  \texttt{UNION}(\Omega_1, \Omega_2) = \Omega_1 \uplus \Omega_2.
+$$
+A \ac{CQ} evaluated over $G$ returns the bag $\eval{Q}{G}$ with $\eval{Q}{G}(\mu) = \sum_{\nu|_H = \mu} \eval{B}{G}(\nu)$, where $\eval{B}{G}$ is the \texttt{JOIN} of the bags $\eval{\mathit{tp}}{G}$ of the triple patterns of $B$, $\nu$ ranges over the solution mappings with domain $\operatorname{vars}(B)$, and $\nu|_H$ is the restriction of $\nu$ to $H$.
+Unfolding \texttt{JOIN}, the multiplicity of $\nu$ in $\eval{B}{G}$ is the product of the multiplicities of the triples it uses,
+\begin{equation}\label{eq_cq_semantics}
+  \eval{B}{G}(\nu) = \prod_{\mathit{tp} \in B} G(\nu(\mathit{tp})).
+\end{equation}
+On a \ac{KG}, which is a set, the product is one exactly when $\nu$ maps $B$ into $G$, so only projection creates duplicates (bag-set semantics), whereas on a bag of triples each match is weighted by the multiplicities of the triples it uses (bag semantics).
+A \ac{UCQ} is a query whose body is a \texttt{UNION} of \acp{BGP} sharing a head, and returns the bag union of their results~\cite{w3SPARQLQuery}.
 
-A \ac{BGP}~\cite{w3SPARQLQueryFormal} is a set of triple patterns evaluated conjunctively, binding variables across all the patterns it contains.
-A \ac{GP}~\cite{w3SPARQLQueryFormal} generalizes a \ac{BGP} with additional operators; here the only such operator is union, which combines \acp{GP} into a \ac{UGP}~\cite{w3SPARQLQueryFormal}, so every \ac{BGP} and \ac{UGP} is a \ac{GP}.
-A \ac{CQ} is a query whose body is a single \ac{BGP}, optionally followed by a projection.
-A query's \emph{distinguished} variables are those retained by its head, that is, those bound by the solution mappings it returns, and the query is \emph{projection-free} when every variable of its body is distinguished.
-A \ac{UCQ} is a query whose body is a \ac{UGP} whose disjuncts are \acp{BGP}.
-A \ac{CQ} is then the special case of a \ac{UCQ} with a single disjunct, so the \acp{CQ} form a subclass of the \acp{UCQ}.
+\paragraph{Federations.}
+A \emph{federation schema} is a finite set $F$ of \acp{IRI}, the \emph{federation members}, which identify SPARQL endpoints and include a member $f_{\mathit{loc}}$ for the \ac{KG} queried locally.
+A \emph{federation} $D$ over $F$ assigns a \ac{KG} $D(f)$ to every member $f \in F$.
+A \texttt{SERVICE} clause, written $\texttt{SERVICE}(f, P)$, evaluates the graph pattern $P$ at the member $f$ and joins its results with the rest of the query~\cite{w3SPARQLFederated}.\footnote{We do not consider the \texttt{SILENT} parameter, nor variables as endpoint \acp{IRI}, whose behavior the specification leaves open~\cite{BuilAranda2013}.}
+A \emph{federated \ac{CQ}} is a \ac{CQ} whose body is a \ac{BGP} together with \texttt{SERVICE} clauses whose graph patterns are \acp{BGP}.
+Every triple pattern $\mathit{tp}$ of its body is thus evaluated at a single member $\mathit{loc}(\mathit{tp})$, its \emph{location}, which is the member of the enclosing \texttt{SERVICE} clause or $f_{\mathit{loc}}$, and the federation schema of $Q$ is the set $F(Q) = \{\mathit{loc}(\mathit{tp}) \mid \mathit{tp} \in B\}$ of the locations of its triple patterns.\footnote{A \texttt{SERVICE} clause with an empty \ac{BGP} returns the empty solution mapping, which is compatible with every mapping, so it does not contribute a member.}
+Nested \texttt{SERVICE} clauses flatten into this form (\Cref{app_nested}).
+A federated \ac{CQ} evaluated over a federation $D$ returns the bag $\eval{Q}{D}$ of \Cref{eq_cq_semantics} in which $G(\nu(\mathit{tp}))$ is replaced by $D(\mathit{loc}(\mathit{tp}))(\nu(\mathit{tp}))$, as each \texttt{SERVICE} clause returns the matches of its \ac{BGP} at its member and \texttt{JOIN} multiplies multiplicities~\cite{w3SPARQLQuery}.
 
-Matching a \ac{GP} against an \ac{RDF} graph produces a \emph{bag} of \emph{solution mappings}, each a partial function from variables to \ac{RDF} terms.
-We write $\operatorname{multiplicity}(\mu \mid \Omega)$ for the number of times a solution mapping $\mu$ occurs in a bag $\Omega$.
-We define the following notions used throughout the paper.
+\paragraph{Containment.}
+Let $Q_1$ and $Q_2$ be queries with the same head over the federation schemas $F_1$ and $F_2$.
+$Q_1$ is \emph{contained} in $Q_2$, written $Q_1 \sqsubseteq Q_2$, if $\eval{Q_1}{D} \subseteq_b \eval{Q_2}{D}$ for every federation $D$ over $F_1 \cup F_2$.
+For non-federated queries, this is the classical bag-set containment of \acp{CQ} over \acp{KG}~\cite{Chaudhuri1993}.
 
-\begin{definition}[Merge~\cite{w3SPARQLQuery}]\label{def_merge}
-  Two solution mappings $\mu_1$ and $\mu_2$ are \emph{compatible} if $\mu_1(v)$ and $\mu_2(v)$ are the same \ac{RDF} term~\cite{w3ConceptsAbstract} for every variable $v \in \operatorname{dom}(\mu_1) \cap \operatorname{dom}(\mu_2)$.
-  The \emph{merge} of two compatible solution mappings is their union, written $\operatorname{merge}(\mu_1, \mu_2) = \mu_1 \cup \mu_2$.
-\end{definition}
-
-\begin{definition}[SPARQL Union multiplicity~\cite{w3SPARQLQuery}]\label{def_union_multiplicity}
-  The multiplicity of a solution mapping $\mu$ in the SPARQL \texttt{UNION} of two bags $\Omega_1$ and $\Omega_2$ is
-  \begin{multline*}
-  \operatorname{multiplicity}(\mu \mid \texttt{UNION}(\Omega_1, \Omega_2)) = \\
-  \operatorname{multiplicity}(\mu \mid \Omega_1) + \operatorname{multiplicity}(\mu \mid \Omega_2).
-  \end{multline*}
-\end{definition}
-
-\begin{definition}[SPARQL Join multiplicity~\cite{w3SPARQLQuery}]\label{def_join_multiplicity}
-  The multiplicity of a solution mapping $\mu$ in the SPARQL \texttt{JOIN} of two bags $\Omega_1$ and $\Omega_2$ is
-  \begin{multline*}
-  \operatorname{multiplicity}(\mu \mid \texttt{JOIN}(\Omega_1, \Omega_2)) = \\
-  \sum_{(\mu_1, \mu_2) \in m(\mu)} \operatorname{multiplicity}(\mu_1 \mid \Omega_1) \cdot \operatorname{multiplicity}(\mu_2 \mid \Omega_2),
-  \end{multline*}
-  where $m(\mu) = \{(\mu_1, \mu_2) \mid \mu_1 \in \Omega_1,\ \mu_2 \in \Omega_2,\ \operatorname{merge}(\mu_1, \mu_2) = \mu\}$.
-\end{definition}
-
-\subsection{Federated SPARQL Queries}
-
-A SPARQL federated query involves executing different segments of a query across multiple federation members.
-We denote the evaluation of a query $Q$ over a \ac{KG} $G$ as $\eval{Q}{G}$.
-A set of federation members is called a \emph{federation}.
-Evaluating a query over a federation $F$ involves decomposing $Q$ into subqueries $P_i$, where each subquery $P_i$ is evaluated at a federation member in $F$ containing a \ac{KG} $G_i$.
-The \ac{KG} queried locally is itself a member of $F$, written $f_{\mathit{loc}}$, so that every subquery is evaluated at a member.
-We adopt a database-agnostic view of federation members.
-Since query containment does not depend on the content of any particular \ac{KG}, we formalize the notion of federation in terms of endpoint URLs.
-A \texttt{SERVICE} clause, written \texttt{SERVICE :anIRI \{?s ?p ?o\}} in SPARQL syntax and denoted $\texttt{SERVICE}(I, P)$~\cite{w3SPARQLFederated}, where $I$ is the URL locating the federation member and $P$ is the graph pattern to evaluate, performs $P$ at the endpoint identified by $I$.\footnote{We do not consider the \texttt{SILENT} parameter in this formalization.}
-
-To reason about federated query plans, we use the FedQPL formalism~\cite{Cheng2021}, a formal and extensible algebra, with the operators defined below.
-FedQPL is defined under set semantics, where $\fmu$ denotes set union~\cite[Def.~6]{Cheng2021}; we reinterpret $\fmu$ and $\fmj$ as their bag counterparts, and justify our reinterpretation in \Cref{sec_fedqpl}.
-
-\begin{definition}[FedQPL operators, adapted from~\cite{Cheng2021}]\label{def_fedqpl}
-  The \emph{request} $\freq_{\mathit{fm}}^{P}$ evaluates a graph pattern $P$ against a single federation member $\mathit{fm}$.
-  The \emph{multiway union} $\fmu$ and \emph{multiway join} $\fmj$ combine the results of their arguments by bag union and by join, respectively.
-\end{definition}
-
-A SPARQL $\texttt{SERVICE}(I, P)$ is thus expressed in FedQPL\footnote{We slightly simplify the formalism. FedQPL has a sophisticated representation of federation members, but for query containment a member can be represented by its URL.} by the request $\freq_{I}^{P}$.
+\paragraph{FedQPL.}
+We write federated query plans in the FedQPL algebra~\cite{Cheng2021}.
+The \emph{request} $\freq_{f}^{P}$ evaluates a graph pattern $P$ at the member $f$, and the \emph{multiway union} $\fmu$ and \emph{multiway join} $\fmj$ combine the bags of their operands by bag union and by join.
+A clause $\texttt{SERVICE}(f, P)$ is thus the request $\freq_{f}^{P}$.
+\citeauthor{Cheng2021}~\cite{Cheng2021} define FedQPL under set semantics, and we justify reading $\fmu$ and $\fmj$ as bag operators in \Cref{sec_fedqpl}.

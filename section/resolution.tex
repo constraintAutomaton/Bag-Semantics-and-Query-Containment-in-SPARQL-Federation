@@ -1,152 +1,58 @@
 \section{Deciding Federated Query Containment}\label{sec:resolution}
 
-In the previous section we reduced federated query containment to containment of located \acp{CQ}.
-In this section we derive from this reduction a procedure that reuses an existing SPARQL query containment solver for set containment, and complements it with the containment mappings that bag and bag-set semantics require.
+We derive from the located form a procedure that reuses an existing SPARQL query containment solver for set containment, and complements it with the containment mappings that suffice under bag and bag-set semantics.
+\Cref{tab_procedure} summarizes, per query shape, the criterion it applies and whether that criterion is exact.
 
-The located form of a query is expressible in SPARQL, as a location can be expressed as a graph name in the quad representation of an \ac{RDF} dataset (\Cref{sec:federated_queries_query_containment}).
-Replacing every \texttt{SERVICE} clause by a \texttt{GRAPH} clause over the same \ac{IRI}, and evaluating the local part in the graph named $f_{\mathit{loc}}$, yields a single-source query equivalent to $L(Q)$.\footnote{A located triple pattern whose location is a sub-federation $L$ is written as the \texttt{UNION} of \texttt{GRAPH}~$f$ clauses over the members $f \in L$, whose set semantics is the support of the \ac{BKG} of $L$, so that bag containment over the databases of the \ac{BFR} implies set containment of this encoding.}
-A solver supporting the \texttt{GRAPH} construct can therefore be the base of a SPARQL federated query containment solver.\footnote{Members holding named graphs would require encoding the location with \ac{RDF}~1.2 triple terms or classical reification~\cite{w3ConceptsAbstract}, which is outside the scope of this study.}
+\paragraph{Encoding.}
+The located form of a query is expressible in SPARQL, by replacing every \texttt{SERVICE} clause by a \texttt{GRAPH} clause over the same \ac{IRI} and evaluating the local part in the graph named $f_{\mathit{loc}}$, so a solver supporting \texttt{GRAPH} can decide set containment of located queries.\footnote{Members holding named graphs would require encoding the location with \ac{RDF}~1.2 triple terms~\cite{w3ConceptsAbstract}, which is outside the scope of this study.}
+After the \ac{BFR}, the location of a triple pattern of a \ac{UCFQ} is its sub-federation $S$, written as the \texttt{UNION} of the \texttt{GRAPH}~$f$ clauses over $f \in S$, whose set semantics is the support of $D(S)$, so bag containment over federation-induced databases implies set containment of this encoding.
+A triple pattern of the containing query may be placed on a triple pattern of the contained query whose location is included in its own, as $D(S') \subseteq_b D(S)$ whenever $S' \subseteq S$ (\Cref{sec_bag_federation_reduction}).
+This inclusion exploits the structure of federation-induced databases, and reduces to equality for federated \acp{CQ}.
 
-\begin{remark}\label{rem_location_inclusion}
-We treat the location of a located triple pattern as the set of \acp{IRI} of the federation members it is evaluated at, a single member for a pattern of a \ac{CQ} and a sub-federation for a pattern that the \ac{BFR} derives from a \ac{UCFQ} (\Cref{rem_ucfq_located}).
-A pattern of the containing query can be placed on a pattern of the contained query whose location is included in its own, as the \ac{BKG} of the smaller sub-federation is then a subbag of that of the larger one.
-Inclusion reduces to equality between two \acp{CQ}, and also covers containment between a \ac{CQ} and a \ac{UCFQ}, which is decided as between \acp{UCFQ} (\Cref{sec:algorithm_ucfq}), as a \ac{CQ} is a \ac{UCFQ} whose sub-federations each hold a single member.
-\end{remark}
+\paragraph{Containment mappings.}
+A \emph{containment mapping} from $Q_2$ to $Q_1$ maps the variables of $Q_2$ to terms of $Q_1$, every triple pattern of $Q_2$ to a triple pattern of $Q_1$ whose location is included in its own, and every distinguished variable to itself~\cite{Chandra1977}.
+Its existence is equivalent to set containment.
+It is \emph{variable-onto} if every variable of $Q_1$ is the image of a variable of $Q_2$, which suffices for bag-set containment~\cite[Prop.~2, Case~3]{Afrati2010}, and \emph{subgoals-onto} if every triple pattern of $Q_1$ is the image of a distinct triple pattern of $Q_2$, which suffices for bag containment~\cite{Chaudhuri1993, Afrati2010}.
+Neither is necessary in general~\cite[Example~3]{Afrati2010}.
+With locations treated as an additional term, located triple patterns are relational atoms, and both mappings are found by the classical backtracking search for a containment mapping extended with a final onto test, which we reimplement only because location inclusion goes beyond the equality of relation names.
+The search places the patterns of $Q_2$ one at a time on those of $Q_1$, starting from the identity on the head, and does not stop at the first containment mapping, as one may fail to be onto while another is.
+When both queries are projection-free, the head fixes the mapping, so the search does not backtrack and amounts to testing whether the body of $L(Q_2)$ is included in that of $L(Q_1)$ in $O(n^2)$, within the bound of \Cref{tab_decidable_containment_bag_bag_set}~\cite[Remark~1]{Afrati2010}.
 
-Current SPARQL query containment solvers decide containment under set semantics, whereas SPARQL evaluates under bag-set semantics (\Cref{sec:semantic_federated_q}), for which a stronger kind of containment mapping is needed.
-A \emph{homomorphism} from the containing query to the contained query is a function from the variables of the containing query to the variables and constants of the contained query that maps every conjunct of the containing query's body to a conjunct of the contained query's body.
-It is a \emph{containment mapping} if it also maps every distinguished variable to itself~\cite{Chaudhuri1993}.
-It is \emph{variable-onto} if, in addition, every variable of the contained query is the image of some variable of the containing query~\cite{Chaudhuri1993}.
-A variable-onto containment mapping is sufficient for bag-set containment~\cite[Proposition~2, Case~3]{Afrati2010} but not necessary in the general case~\cite[Example~3]{Afrati2010}, which is NP-hard and whose decidability remains open (\Cref{sec:related_works_qc}).
-The condition becomes necessary on two fragments of \Cref{tab_decidable_containment_bag_bag_set}, both determined by the projection of the two queries.
-A projection-free query returns a set on every set-valued database~\cite[Proposition~3]{Afrati2010}.
-When the contained query is projection-free, every variable of its body is distinguished, and hence the image of the corresponding distinguished variable of the containing query, so every containment mapping is variable-onto.
-Bag-set containment then coincides with set containment, which an existing solver decides, and the problem is NP-complete~\cite[Theorem~1]{Afrati2010}.
-When both queries are projection-free, the head fixes the containment mapping, which is therefore unique, and containment is decided in $O(n^2\log(n))$~\cite[Remark~1]{Afrati2010}.
+\begin{table}[!t]
+  \centering
+  \small
+  \caption{Criteria applied by the procedure per query shape, after the necessary conditions of \Cref{sec:federated_queries_query_containment} for federated \acp{CQ}.
+  The procedure is exact on federated \acp{CQ} unless both queries project, and only sufficient on \acp{UCFQ}, where it answers unknown when set containment holds without a mapping.}
+  \label{tab_procedure}
+  \begin{tabular}{lll}
+    \toprule
+    Shape & Criterion & Exact \\
+    \midrule
+    \ac{CQ}, $Q_1, Q_2$ projection-free & Variable-onto mapping & Yes, $O(n^2)$ \\
+    \ac{CQ}, $Q_1$ projection-free & Set containment & Yes, NP-complete \\
+    \ac{CQ}, $Q_2$ projection-free & Variable count & Yes, linear \\
+    \ac{CQ}, both project & Set cont., then variable-onto & No \\
+    \ac{UCFQ} & Set cont., then subgoals-onto & No \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-A third fragment requires the contained query to hold no self-joins, that is no two conjuncts with the same relation name~\cite[Theorem~3]{Afrati2010}.
-Whether a SPARQL query holds self-joins depends on the relational encoding of \ac{RDF}, and we take the encoding holding a whole dataset in a single relation $\mathit{rdf}(s, p, o, g)$~\cite{angles2008expressive, cyganiak2005relational}.
-\ac{RDF} and SPARQL carry no notion of table, so a single relation is the natural choice, and every query holding more than one triple pattern is then a self-join.
-This fragment therefore covers only contained queries with a single triple pattern, so our procedure does not exploit it.
-We leave open whether an encoding of \ac{RDF} and SPARQL over multiple relations, such as one relation per predicate, is faithful to their semantics.
+\subsection{Federated Conjunctive Queries}\label{sec:algorithm}
 
-\subsection{Conjunctive Queries}\label{sec:algorithm}
-
-We decide containment of federated \acp{CQ} in stages of increasing cost, so that non-containment is detected as early as possible.
-The first stage reads the federation members of the two queries, where every member the containing query contacts must also be contacted by the contained query (\Cref{prop_fed_subset}), and every member the contained query contacts alone must bind no fresh variable (\Cref{prop_fed_extra_member}).
-The second stage counts their variables, the containing query holding at least as many as the contained one~\cite[Theorem~12]{Afrati2010}.
-Queries failing any of the three conditions are not contained, while queries passing them all are not yet known to be.
-
-Which of the two queries projects then determines how their containment is decided.
-When neither projects, \Cref{alg_variable_onto} decides containment on its own, without performing set containment.
-When only the containing query projects, every containment mapping is variable-onto, as shown above, so containment coincides with set containment.
+The procedure for federated \acp{CQ} (\Cref{alg_federated_containment}, \Cref{app_algorithm}) proceeds in stages of increasing cost, so that non-containment is detected early.
+The first stage tests the conditions on the members (\Cref{prop_fed_subset,prop_fed_extra_member}), and the second requires the containing query to hold at least as many variables as the contained one~\cite[Theorem~12]{Afrati2010}.
+Which of the two queries projects then determines how containment is decided.
+When the contained query is projection-free, every variable of its body is distinguished, and hence the image of the corresponding distinguished variable of the containing query, so every containment mapping is variable-onto, and bag-set containment coincides with set containment, which is NP-complete~\cite[Theorem~1]{Afrati2010}.
 When only the contained query projects, the containing query holds exactly the variables of its head, fewer than the contained query, so the variable count has already rejected them.
-When both project, set containment remains necessary, as bag-set containment implies it~\cite[Proposition~2, Case~1]{Afrati2010}, and a variable-onto containment mapping remains sufficient, so set-contained queries without such a mapping are left undecided.
-When set containment is needed, it is performed on the located queries rewritten with \texttt{GRAPH} clauses, and delegated to a query containment solver from the literature (\Cref{sec:related_works_qc}).
-
-\Cref{alg_variable_onto} searches for a variable-onto containment mapping by placing the located triple patterns of $L(Q_2)$ on those of $L(Q_1)$, one at a time.
-The procedure \textsc{Search} carries the set $S$ of patterns of $L(Q_2)$ that remain to be placed, the set $P$ of patterns of $L(Q_1)$ on which they are placed, and the mapping $\sigma$ built so far, which assigns a term of $L(Q_1)$ to every variable of $L(Q_2)$ already encountered.
-Once $S$ is empty the mapping is complete, its domain is exactly the variables of $L(Q_2)$, and it is variable-onto when its image contains every variable of $L(Q_1)$.
-The procedure \textsc{Place} attempts to place a pattern $A$ of $L(Q_2)$ on a pattern $B$ of $L(Q_1)$ by comparing their terms $A_i$ and $B_i$ at each position $i$, where a constant must equal the term facing it, a variable already assigned must keep its term, and any other variable is assigned the term facing it.
-It returns the extended mapping, or $\bot$ when the two patterns cannot be placed.
-The names of the variables the head does not project are therefore never compared, as the mapping derives their correspondence from the terms facing them.
-A pattern is only ever placed on one whose location is included in its own (\Cref{rem_location_inclusion}), which restricts the search to the patterns evaluated at the same federation members.
-The search does not stop at the first mapping it finds, as a mapping may fail to be variable-onto while another one is.
-
-In general, the initial mapping leaves some variables of $L(Q_2)$ unassigned, and finding a variable-onto containment mapping is then NP-complete~\cite{Chaudhuri1993}, so the search backtracks over their placements.
-The search does not backtrack when both queries are projection-free, as $\sigma$ then starts as the identity on every variable, so \textsc{Place} accepts a pattern of $L(Q_1)$ only when it is the very pattern it places and each pattern holds a single candidate.
-The search then amounts to testing whether the body of $L(Q_2)$ is included in that of $L(Q_1)$ and whether every variable of $L(Q_1)$ occurs in $L(Q_2)$, which the two nested loops perform in $O(n^2)$, within the bound of \Cref{tab_decidable_containment_bag_bag_set} whose algorithm reaches the same test by sorting the conjuncts of both queries~\cite[Remark~1]{Afrati2010}.
-
-\begin{algorithm}
-  \caption{Search for a variable-onto containment mapping}
-  \label{alg_variable_onto}
-  \begin{algorithmic}[1]
-    \Require located \acp{CQ} $L(Q_1)$ and $L(Q_2)$ with the same head
-    \Ensure whether a variable-onto containment mapping from $L(Q_2)$ to $L(Q_1)$ exists
-    \Function{Place}{$A, B, \sigma$}
-      \ForAll{positions $i$ of $A$}
-        \If{$A_i \in \mathcal{V}$}
-          \If{$A_i \in \operatorname{dom}(\sigma)$ \textbf{and} $\sigma(A_i) \neq B_i$}
-            \State \Return $\bot$
-          \EndIf
-          \State $\sigma \gets \sigma \cup \{A_i \mapsto B_i\}$
-        \ElsIf{$A_i \neq B_i$}
-          \State \Return $\bot$
-        \EndIf
-      \EndFor
-      \State \Return $\sigma$
-    \EndFunction
-    \Function{Search}{$S, P, \sigma$}
-      \If{$S = \emptyset$}
-        \State \Return $\operatorname{vars}(P) \subseteq \operatorname{image}(\sigma)$
-      \EndIf
-      \State remove a located triple pattern $A$ from $S$
-      \ForAll{$B \in P$ whose location is included in that of $A$}
-        \State $\sigma' \gets \Call{Place}{A, B, \sigma}$
-        \If{$\sigma' \neq \bot$ \textbf{and} \Call{Search}{$S, P, \sigma'$}}
-          \State \Return \textbf{true}
-        \EndIf
-      \EndFor
-      \State \Return \textbf{false}
-    \EndFunction
-    \Function{VariableOnto}{$L(Q_1), L(Q_2)$}
-      \State $\iota \gets \{x \mapsto x \mid x \in \operatorname{head}(L(Q_2))\}$
-      \State \Return \Call{Search}{$L(Q_2)$, $L(Q_1)$, $\iota$}
-    \EndFunction
-  \end{algorithmic}
-\end{algorithm}
-
-On the queries of \Cref{fig:extra-member-cases}~(a), \Cref{alg_variable_onto} places the single pattern of $Q_2$ on the local pattern of $Q_1$ and assigns \texttt{?s} and \texttt{?birthDate} to themselves.
-No variable is assigned \texttt{?job}, so the mapping is not variable-onto, no other placement is possible, and the search returns false.
-\Cref{alg_federated_containment} rejects these queries earlier, at its first stage.
-
-\Cref{alg_federated_containment} collects the stages into a single procedure.
-The three necessary conditions come first, followed by the branch on the projection of the two queries.
-\textsc{SetContained} decides set containment of the two located queries written with \texttt{GRAPH} clauses, and is where a solver from the literature is called.
-The case where only the containing query is projection-free carries no branch, as the variable count already rejects such queries.
-The procedure answers \textsc{unknown} only when both queries project, are set contained, and no variable-onto containment mapping exists.
-
-\begin{algorithm}
-  \caption{Deciding containment of federated \acp{CQ}}
-  \label{alg_federated_containment}
-  \begin{algorithmic}[1]
-    \Require flattened federated \acp{CQ} $Q_1$ and $Q_2$ over the federations $F_1$ and $F_2$, with the same head
-    \Ensure whether $Q_1 \sqsubseteq Q_2$, or \textsc{unknown}
-    \If{$F_2 \not\subseteq F_1$}
-      \State \Return \textbf{false}
-    \EndIf
-    \ForAll{$f \in F_1 \setminus F_2$}
-      \If{$\operatorname{fresh}(Q_1, f) \neq \emptyset$}
-        \State \Return \textbf{false}
-      \EndIf
-    \EndFor
-    \If{$|\operatorname{vars}(Q_2)| < |\operatorname{vars}(Q_1)|$}
-      \State \Return \textbf{false}
-    \EndIf
-    \If{$Q_1$ and $Q_2$ are projection-free}
-      \State \Return \Call{VariableOnto}{$L(Q_1), L(Q_2)$}
-    \EndIf
-    \If{$Q_1$ is projection-free}
-      \State \Return \Call{SetContained}{$L(Q_1), L(Q_2)$}
-    \EndIf
-    \If{\textbf{not} \Call{SetContained}{$L(Q_1), L(Q_2)$}}
-      \State \Return \textbf{false}
-    \EndIf
-    \If{\Call{VariableOnto}{$L(Q_1), L(Q_2)$}}
-      \State \Return \textbf{true}
-    \EndIf
-    \State \Return \textsc{unknown}
-  \end{algorithmic}
-\end{algorithm}
+When both project, set containment remains necessary~\cite[Prop.~2, Case~1]{Afrati2010} and a variable-onto containment mapping remains sufficient, so set-contained queries without such a mapping are left undecided, as the general problem is open (\Cref{sec:related_works_qc}).
+\textsc{SetContained} decides set containment of the located queries written with \texttt{GRAPH} clauses, and is where a solver from the literature is called.
+The exact fragment without self-joins~\cite[Theorem~3]{Afrati2010} is not exploited, as encoding \ac{RDF} in a single relation $\mathit{rdf}(s, p, o, g)$~\cite{angles2008expressive, cyganiak2005relational} makes every query with several triple patterns a self-join.
 
 \subsection{Unions of Conjunctive Federated Queries}\label{sec:algorithm_ucfq}
 
-Deciding containment of \acp{UCFQ} is a different problem, as the \ac{BFR} casts such a query into a \ac{CQ} evaluated under bag semantics (\Cref{sec_bag_federation_reduction}).
-Bag containment does not reduce to set containment, even without projection, so a set-semantics solver cannot be orchestrated as in \Cref{sec:algorithm}.
-A containment mapping is \emph{subgoals-onto} if the body of the contained query is a subbag of the image of the containing query's body, that is each conjunct of the contained query is matched, with multiplicity, by a distinct conjunct of the containing query.
-When both queries are projection-free, such a mapping decides bag containment~\cite[Theorem~2]{Afrati2010}.
-Over \acp{UCFQ}, however, a subgoals-onto containment mapping is sufficient but not necessary.
-The intuition is that Theorem~2 of \citeauthor{Afrati2010}~\cite{Afrati2010} holds over every bag-valued database, in which the multiplicity of each tuple is independent of the others, whereas in the located database produced by the \ac{BFR} the multiplicity of a triple is the number of federation members of the sub-federation holding it.
+Bag containment does not reduce to set containment, even without projection, so a set-semantics solver cannot be orchestrated as for federated \acp{CQ}.
+The procedure applies the \ac{BFR} to both queries and takes their located forms, then answers true if a subgoals-onto containment mapping exists, false if they are not set contained, and \textsc{unknown} otherwise.
+When both queries are projection-free, a subgoals-onto containment mapping is necessary and sufficient for bag containment over every bag database~\cite[Theorem~2]{Afrati2010}, but over federation-induced databases it is only sufficient.
 
 \begin{proposition}\label{prop_bkg_sufficient}
 Let $Q_1$ and $Q_2$ be projection-free \acp{UCFQ}.
@@ -154,61 +60,13 @@ A subgoals-onto containment mapping from $L(Q_2)$ to $L(Q_1)$ is sufficient for 
 \end{proposition}
 
 \begin{proof}
-As the \ac{BFR} yields a \ac{CQ} under bag semantics, sufficiency follows from \citeauthor{Afrati2010}~\cite[Theorem~2]{Afrati2010}.
-Let $L(Q_1) = (?x, p, ?y, \{a, b\}) \bowtie (?x, q, ?y, \{c\})$ and $L(Q_2) = (?x, p, ?y, \{a, b\})$, both with head $(?x, ?y)$.
-The only containment mapping from $L(Q_2)$ to $L(Q_1)$ is the identity, which leaves $(?x, q, ?y, \{c\})$ unmatched and is therefore not subgoals-onto.
-As both queries are projection-free, the multiplicity of a solution mapping is the product of those of the triples its conjuncts match.
-The first conjunct reads the \ac{BKG} of $\{a, b\}$, a bag, and has the same multiplicity in both queries, whereas the second reads the \ac{KG} of the single member $c$, a set, and has a multiplicity of at most one, hence $Q_1 \sqsubseteq Q_2$.
+For sufficiency, the mapping is the identity on variables, as both queries are projection-free.
+Each pattern of $Q_2$ is placed on an identical pattern of $Q_1$ with a smaller or equal location, whose \ac{BKG} is a subbag of its own, and every pattern of $Q_1$ receives a distinct pattern of $Q_2$, so by \Cref{eq_cq_semantics} the multiplicity of the triple matched by every pattern of $Q_1$ is bounded by that of a distinct pattern of $Q_2$, and the multiplicities of the remaining patterns of $Q_2$ are at least one whenever $Q_1$ returns $\mu$.
+For non-necessity, let $L(Q_1) = (?x, p, ?y, \{a, b\}) \bowtie (?x, q, ?y, \{c\})$ and $L(Q_2) = (?x, p, ?y, \{a, b\})$, both with head $\{?x, ?y\}$.
+The only containment mapping is the identity, which leaves the second pattern of $L(Q_1)$ unmatched and is not subgoals-onto.
+Yet that pattern reads the \ac{KG} of the single member $c$, a set, so the triple it matches has multiplicity at most one, and the first pattern matches a triple with the same multiplicity in both queries, hence $Q_1 \sqsubseteq Q_2$.
 \end{proof}
 
-\Cref{alg_subgoals_onto} searches for such a mapping, and differs from \Cref{alg_variable_onto} only in what it accumulates and tests.
-It carries the set $I$ of the patterns of $L(Q_1)$ it has placed a pattern on, and requires, once every pattern of $L(Q_2)$ is placed, that $I$ hold every pattern of $L(Q_1)$.
-As a \ac{BGP} is a set, every conjunct of $L(Q_1)$ has multiplicity one and needs to be covered only once, so the set $I$ suffices to test the subbag condition.
-
-\begin{algorithm}
-  \caption{Search for a subgoals-onto containment mapping}
-  \label{alg_subgoals_onto}
-  \begin{algorithmic}[1]
-    \Require located \acp{CQ} $L(Q_1)$ and $L(Q_2)$ with the same head
-    \Ensure whether a subgoals-onto containment mapping from $L(Q_2)$ to $L(Q_1)$ exists
-    \Function{SearchOnto}{$S, P, \sigma, I$}
-      \If{$S = \emptyset$}
-        \State \Return $P \subseteq I$
-      \EndIf
-      \State remove a located triple pattern $A$ from $S$
-      \ForAll{$B \in P$ whose location is included in that of $A$}
-        \State $\sigma' \gets \Call{Place}{A, B, \sigma}$
-        \If{$\sigma' \neq \bot$ \textbf{and} \Call{SearchOnto}{$S, P, \sigma', I \cup \{B\}$}}
-          \State \Return \textbf{true}
-        \EndIf
-      \EndFor
-      \State \Return \textbf{false}
-    \EndFunction
-    \Function{SubgoalsOnto}{$L(Q_1), L(Q_2)$}
-      \State $\iota \gets \{x \mapsto x \mid x \in \operatorname{head}(L(Q_2))\}$
-      \State \Return \Call{SearchOnto}{$L(Q_2)$, $L(Q_1)$, $\iota$, $\emptyset$}
-    \EndFunction
-  \end{algorithmic}
-\end{algorithm}
-
-When either query projects, their containment moreover falls in the general bag case of \Cref{tab_decidable_containment_bag_bag_set}, which is NP-hard and whose decidability remains open, and the mapping remains sufficient~\cite[Proposition~2, Case~5]{Afrati2010}.
-In every case, a mapping found by \Cref{alg_subgoals_onto} proves containment, and a failed set containment disproves it, as bag containment implies set containment.
-\Cref{alg_ucfq_containment} collects these steps after applying the \ac{BFR} to both queries, and answers \textsc{unknown} when the queries are set contained without such a mapping.
-These \textsc{unknown} answers stem from \Cref{prop_bkg_sufficient}, as a subgoals-onto containment mapping is sufficient but not necessary, and a condition that is also necessary is left to future work.
-
-\begin{algorithm}
-  \caption{Deciding containment of \acp{UCFQ}}
-  \label{alg_ucfq_containment}
-  \begin{algorithmic}[1]
-    \Require \acp{UCFQ} $Q_1$ and $Q_2$ with the same head
-    \Ensure whether $Q_1 \sqsubseteq Q_2$, or \textsc{unknown}
-    \State $L_1, L_2 \gets$ the located forms of the \acp{CQ} the \ac{BFR} returns for $Q_1$ and $Q_2$
-    \If{\Call{SubgoalsOnto}{$L_1, L_2$}}
-      \State \Return \textbf{true}
-    \EndIf
-    \If{\textbf{not} \Call{SetContained}{$L_1, L_2$}}
-      \State \Return \textbf{false}
-    \EndIf
-    \State \Return \textsc{unknown}
-  \end{algorithmic}
-\end{algorithm}
+Over arbitrary bag databases, the second pattern could carry a multiplicity above one, which is why the necessary condition of \citeauthor{Afrati2010}~\cite{Afrati2010} does not transfer.
+When either query projects, a subgoals-onto mapping remains sufficient~\cite[Prop.~2, Case~5]{Afrati2010}.
+The \textsc{unknown} answers stem from \Cref{prop_bkg_sufficient}, and a condition that is both necessary and sufficient over federation-induced databases is left to future work.

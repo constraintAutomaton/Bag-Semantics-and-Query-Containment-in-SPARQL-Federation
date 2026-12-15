@@ -1,26 +1,38 @@
-\documentclass[sigconf, review]{acmart}
+\documentclass[runningheads]{llncs}
 
+\usepackage[T1]{fontenc}
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage{mathtools}
+\usepackage{newtxtext}
+\usepackage[varvw]{newtxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[style=lncs,backend=biber,sorting=nyt]{biblatex}
+\addbibresource{references.bib}
+\appto{\bibsetup}{\sloppy}
 \usepackage{acro}
-\usepackage{cleveref}
 \usepackage{listings}
 \usepackage{subcaption}
 \usepackage{svg}
-\usepackage{subfiles}
-\usepackage{xr-hyper}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+\usepackage{color}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\urlstyle{rm}
 
 \input{acronyms}
 \input{reviewing}
 
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{proposition}{Proposition}[section]
-\newtheorem{definition}{Definition}[section]
-\newtheorem{corollary}{Corollary}[section]
-\newtheorem{lemma}{Lemma}[section]
-\newtheorem{remark}{Remark}[section]
+% Dual-anonymous review (ESWC): comment out for the camera-ready build.
+% Citations the authors have not read yet: printed in red, not added to the bibliography.
+\newcommand{\unread}[1]{\textcolor{red}{[to read: #1]}}
+
+\newif\ifanonymous
+\anonymoustrue
 
 \newcommand{\eval}[2]{\llbracket #1 \rrbracket^{#2}}
 \DeclareMathOperator{\fmj}{mj}
@@ -62,53 +74,27 @@
   breaklines=true,
 }
 
-
-\title{Bag Semantics and Query Containment in SPARQL Federation}
-
-\author{Bryan-Elliott Tam}
-\orcid{0000-0003-3467-9755}
-\email{bryan-elliott.tam@ugent.be}
-\affiliation{%
-  \institution{Ghent University}
-  \city{Ghent}
-  \country{Belgium}
-}
-
-\author{Ruben Taelman}
-\orcid{0000-0001-5118-256X}
-\email{ruben.taelman@ugent.be}
-\affiliation{%
-  \institution{Ghent University}
-  \city{Ghent}
-  \country{Belgium}
-}
-
-\keywords{knowledge graphs, SPARQL, query containment, federated querying,
-  bag semantics, bag-set semantics, query optimization}
-
-\raggedbottom
-
-
-%% copied from acmart.cls, but modified to a4paper
-\geometry{twoside=true, head=13pt,
-     a4paper, % for EDBT: use A4 paper
-%     paperwidth=8.5in, paperheight=11in,
-     includeheadfoot, columnsep=2pc,
-     top=57pt, bottom=73pt, inner=54pt, outer=54pt,
-     marginparwidth=2pc,heightrounded
-     }%
-
-\AtBeginMaketitle{%
-  \input{edbt-macros}
-}% \AtBeginMaketitle
-
-%% end of the preamble, start of the body of the document source.
-
 \begin{document}
 
-\input{section/abstract}
+\title{Bag Semantics and Query Containment in SPARQL Federation}
+\ifanonymous
+  \author{Anonymous}
+  \institute{Anonymous}
+\else
+  \author{Bryan-Elliott Tam\orcidID{0000-0003-3467-9755} \and
+  Ruben Taelman\orcidID{0000-0001-5118-256X}}
+  \authorrunning{B.-E. Tam and R. Taelman}
+  \institute{Ghent University, Ghent, Belgium \\
+  \email{\{firstname.lastname\}@ugent.be}}
+\fi
 
 \maketitle
+
+\begin{abstract}
+\input{section/abstract}
+
+\keywords{Knowledge graphs \and SPARQL \and Query containment \and Federated querying \and Bag semantics \and Bag-set semantics}
+\end{abstract}
 
 \acresetall
 
@@ -120,10 +106,12 @@
 \input{section/resolution}
 \input{section/evaluation}
 \input{section/conclusion}
-\input{section/artifact}
+\input{section/supplemental_material_statement}
+\input{section/declaration_gen_ai}
 
-\balance
-\bibliographystyle{ACM-Reference-Format}
-\bibliography{references}
+
+\printbibliography
+
+\input{section/appendix}
 
 \end{document}

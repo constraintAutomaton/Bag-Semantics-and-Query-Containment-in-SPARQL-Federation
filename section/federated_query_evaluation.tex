@@ -1,61 +1,59 @@
 \section{Conditions for Federated Query Containment}\label{sec:federated_queries_query_containment}
 
-Federated query containment may initially appear fundamentally different from single-source query containment, since containment is data-source independent while a federated query names particular databases.
-However, this difference is not fundamental.
-We propose that federated query containment must consider the URLs of the federation members, but not their content.
-Referencing these URLs could benefit the resolution of query containment, for instance by guaranteeing the absence of overlap between members, under which the \ac{BFR} yields sets rather than bags (\Cref{cor_no_overlap}).
-We leave such optimizations out of scope.
+A federated query refers to specific members by their \acp{IRI}, whereas containment must hold over all data, but this difference is not fundamental, as the \acp{IRI} are part of the query while containment quantifies over the \acp{KG} the members hold.
+We centralize a federation into a single graph whose triples carry the member holding them, and extend each triple pattern with its location.\footnote{We extend triples for readability. In the quad representation of \ac{RDF} datasets~\cite{w3ConceptsAbstract}, the location is a fifth component and the development is unchanged.}
 
-Without loss of generality, we work only with flattened \texttt{SERVICE} clauses, where every \texttt{SERVICE} clause appears at the \ac{BGP} level.
-The proposition below shows that a nested \texttt{SERVICE} clause is semantically equivalent to such a flattened form, so nesting reduces to this case.
-
-\subfile{proofs/nested_service_flattening}
-
-
-Deciding containment for a federated query requires a form in which a query and the federation it addresses can be examined as a whole.
-We obtain such a form by centralizing the federation into a single graph whose triples carry the member holding them, and by extending each triple pattern with a fourth component---its \emph{location}---naming the federation member that evaluates it.\footnote{We extend triples for readability. \ac{RDF} datasets are commonly represented as quads whose fourth component names a graph~\cite{w3ConceptsAbstract}; there the location is a fifth component and the development below is unchanged.}
-
-\begin{definition}[Located federated database]\label{def_located_db}
-  Let $F$ be a federation and $G_f$ the \ac{KG} held by member $f \in F$.
-  The \emph{located database} of $F$ is
-  \[
-    G^{*} = \bigcup_{f \in F} \{(s,p,o,f) \mid (s,p,o) \in G_f\}.
-  \]
-\end{definition}
-
-A triple held by member $f$ is thus a located triple whose location is $f$, and a triple pattern evaluated at $f$ a located triple pattern whose location is $f$; the query is rewritten accordingly.
-
-\begin{definition}[Located form of a query]\label{def_located_form}
-  Let $Q$ be a flattened federated \ac{CQ} over a federation $F$.
-  The \emph{located form} $L(Q)$ of $Q$ is the \ac{CQ} with the same head as $Q$ whose body contains, for every triple pattern $(s,p,o)$ of $Q$, the located triple pattern $(s,p,o,f)$, where $f$ is the member evaluating it, namely the member of the \texttt{SERVICE} clause enclosing the pattern, or $f_{\mathit{loc}}$ if the pattern belongs to the local \ac{BGP}.
+\begin{definition}[Located database and located form]\label{def_located_db}
+  The \emph{located database} of a federation $D$ over $F$ is $L(D) = \{(s,p,o,f) \mid f \in F,\ (s,p,o) \in D(f)\}$.
+  The \emph{located form} $L(Q)$ of a federated \ac{CQ} $Q$ is the \ac{CQ} with the head of $Q$ whose body holds the located triple pattern $(s,p,o,\mathit{loc}(\mathit{tp}))$ for every triple pattern $\mathit{tp} = (s,p,o)$ of $Q$.
 \end{definition}
 
 \begin{proposition}\label{prop_federated_containment}
-Let $Q_1$ and $Q_2$ be flattened federated \acp{CQ} over the federations $F_1$ and $F_2$, and let $L(Q)$ denote the located form of a query $Q$.
-Then
-\[
-Q_1 \sqsubseteq Q_2 \iff L(Q_1) \sqsubseteq L(Q_2),
-\]
-where $\sqsubseteq$ on result bags denotes bag containment, and the right-hand side is containment of \acp{CQ} over located databases.
+For every federated \ac{CQ} $Q$ and federation $D$, $\eval{Q}{D} = \eval{L(Q)}{L(D)}$.
+Hence, for federated \acp{CQ} $Q_1$ and $Q_2$, $Q_1 \sqsubseteq Q_2$ if and only if $L(Q_1)$ is bag-set contained in $L(Q_2)$ over located databases.
 \end{proposition}
 
 \begin{proof}
-Every federation over $F_1 \cup F_2$ has a unique located database (\Cref{def_located_db}), just as every query has a unique located form (\Cref{def_located_form}), and every located database is that of exactly one federation, obtained by grouping its located triples by their location.
-
-Moreover $\eval{Q}{D} = \eval{L(Q)}{D^{*}}$ for every flattened federated \ac{CQ} $Q$ and every federation $D$ with located database $D^{*}$.
-By \Cref{def_located_form}, a subgoal of $L(Q)$ whose location is $f$ matches in $D^{*}$ exactly the located triples whose location is $f$, hence exactly the triples that the corresponding triple pattern of $Q$ matches in the \ac{KG} $G_f$ of that member.
-Locations affect neither the merge of solution mappings (\Cref{def_merge}) nor the multiplicity of a join (\Cref{def_join_multiplicity}), and $Q$ and $L(Q)$ have the same head, so both evaluations produce the same solution mappings with the same multiplicities.
-
-Both directions of the containment equivalence then follow directly from these two facts.
-
-($\Rightarrow$) Let $D^{*}$ be a located database, and $D$ the federation whose located database it is.
-Then $\eval{L(Q_1)}{D^{*}} = \eval{Q_1}{D}$, which is a subbag of $\eval{Q_2}{D} = \eval{L(Q_2)}{D^{*}}$.
-
-($\Leftarrow$) Let $D$ be a federation with located database $D^{*}$.
-Then $\eval{Q_1}{D} = \eval{L(Q_1)}{D^{*}}$, which is a subbag of $\eval{L(Q_2)}{D^{*}} = \eval{Q_2}{D}$.
+  A located triple pattern with location $f$ matches in $L(D)$ exactly the located copies of the triples $\mathit{tp}$ matches in $D(f)$, so the matched triples have the same multiplicities on both sides of \Cref{eq_cq_semantics}.
+  As $D \mapsto L(D)$ is a bijection between the federations over $F$ and the located databases whose locations lie in $F$, the two containments quantify over the same databases.
 \end{proof}
 
-A location is always an \ac{IRI}, never a variable, since we do not consider variables as endpoint URLs (\Cref{sec:related_works_fed}).
-Containment thus depends on the URLs of the federation members, but not on their content, as announced above.
+Containment thus depends on the \acp{IRI} of the members but not on their content, and a location is always an \ac{IRI}, never a variable.
+The located form reduces federated containment to classical containment, but the locations also yield necessary conditions that are cheaper to test.
+Because the \ac{KG} of each member can be chosen independently, a triple pattern located at one member is only matched by the data of that member, and no other member can make up for a missing match.
+For a member $f$, we write $Q|_f$ for the set of triple patterns of $Q$ whose location is $f$, and
+\[
+  \operatorname{fresh}(Q, f) = \operatorname{vars}(Q|_f) \setminus \Bigl( \operatorname{head}(Q) \cup \bigcup_{g \neq f} \operatorname{vars}(Q|_g) \Bigr)
+\]
+for the \emph{fresh} variables of $f$ in $Q$, those it binds alone and the head discards.
 
-\subfile{proofs/federated_query_condition}
+\begin{proposition}\label{prop_fed_subset}
+  Let $Q_1$ and $Q_2$ be federated \acp{CQ}.
+  If $Q_1 \sqsubseteq Q_2$, then $F(Q_2) \subseteq F(Q_1)$.
+\end{proposition}
+
+\begin{proposition}\label{prop_fed_extra_member}
+  Let $Q_1$ and $Q_2$ be federated \acp{CQ}.
+  If $Q_1 \sqsubseteq Q_2$, then $\operatorname{fresh}(Q_1, f) = \emptyset$ for every $f \in F(Q_1) \setminus F(Q_2)$.
+\end{proposition}
+
+Intuitively, a member that only $Q_2$ contacts may hold no compatible triple and empty the result of $Q_2$, whereas a member that only $Q_1$ contacts can only discard solution mappings of $Q_1$, unless it binds a variable that the head discards, in which case it can also duplicate them.
+\Cref{fig:extra-member-cases} illustrates this duplication.
+Both proofs are in \Cref{app_conditions}.
+Both conditions hold only for \acp{CQ}, as a \ac{UCFQ} contacts a member through a union in which another member may compensate, and both are decided in time polynomial in the size of the queries.
+They bear on refinement, a common way of constructing decentralized queries~\cite{eschauzier2026solidsessionbench}, as adding a \texttt{SERVICE} clause that binds a fresh variable at a new member breaks containment in the original query.
+The condition of \Cref{prop_fed_extra_member} is necessary but not sufficient, as adding \texttt{?job} to the head of both queries of \Cref{fig:extra-member-cases} and a local \texttt{schema:jobTitle} pattern to $Q_2$ satisfies it, while the two queries still read \texttt{?job} at different members.
+
+\begin{figure}[!t]
+  \begin{minipage}[t]{0.55\linewidth}
+    \textbf{$Q_1$}
+    \lstinputlisting[style=sparql]{code/extra_member_proj_sub_q.rq}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.42\linewidth}
+    \textbf{$Q_2$}
+    \lstinputlisting[style=sparql]{code/extra_member_proj_super_q.rq}
+  \end{minipage}
+  \caption{$Q_1$ contacts \texttt{ex:jobRegistry}, which $Q_2$ does not, and binds there the fresh variable \texttt{?job}.
+  If the registry holds two jobs for a person, $Q_1$ returns that person twice and $Q_2$ once, so $Q_1 \not\sqsubseteq Q_2$, as \Cref{prop_fed_extra_member} detects without any containment mapping.}
+  \label{fig:extra-member-cases}
+\end{figure}

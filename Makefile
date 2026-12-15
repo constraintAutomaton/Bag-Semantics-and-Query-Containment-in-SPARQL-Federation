@@ -1,9 +1,4 @@
-SOURCE = main.tex references.bib acronyms.tex section/*.tex proofs/*.tex Makefile
-
-PROOFS = cq_join_multiplicity bag_federation_reduction \
-         nested_service_flattening federated_query_condition
-PROOF_PDF = $(addsuffix .pdf,$(PROOFS))
-WATCH_PROOFS = $(addprefix watch-,$(PROOFS))
+SOURCE = main.tex references.bib acronyms.tex section/*.tex figure/*.tex Makefile llncs.cls
 
 main.pdf: $(SOURCE) analysis-artifacts
 	latexmk -pdf -shell-escape main.tex
@@ -15,26 +10,12 @@ watch: analysis-artifacts
 analysis-artifacts:
 	$(MAKE) -C analysis artifacts
 
-proofs: $(PROOF_PDF)
-
-all: main.pdf proofs
-
-define PROOF_RULES
-$(1).pdf: proofs/$(1).tex main.aux $$(SOURCE)
-	cd proofs && latexmk -pdf -shell-escape $(1).tex
-	cp proofs/$(1).pdf $(1).pdf
-
-watch-$(1):
-	cd proofs && latexmk -pdf -pvc -shell-escape $(1).tex
-endef
-
-$(foreach n,$(PROOFS),$(eval $(call PROOF_RULES,$(n))))
+all: main.pdf
 
 clean:
 	rm -f *.log *.bcf-SAVE-ERROR *.xmpi *.xmpdata *.abs *.aux main.pdf \
 	      *.out *.text.bbl main.*.blg *.blg *.bbl *.fls *.fdb_latexmk \
 	      main.log *.synctex.gz section/*.aux *.bcf *-blx.bib *.run.xml \
-	      svg-inkscape/* $(PROOF_PDF) proofs/*.aux proofs/*.fls \
-	      proofs/*.fdb_latexmk proofs/*.log proofs/*.out
+	      svg-inkscape/*
 
-.PHONY: all clean watch proofs analysis-artifacts $(WATCH_PROOFS)
+.PHONY: all clean watch analysis-artifacts

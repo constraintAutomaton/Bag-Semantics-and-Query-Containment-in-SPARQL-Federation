@@ -1,131 +1,107 @@
 \section{Semantics of Federated SPARQL Queries}\label{sec:semantic_federated_q}
 
-Before investigating query containment, we must establish under which semantics the different queries we study are evaluated.
-This choice determines whether and how duplicate results can arise, which directly impacts how query containment is resolved.
-
-\subsection{Single Endpoint Execution}\label{sec:single_endpoint}
-SPARQL queries on single sources are evaluated under bag-set semantics.
-The underlying \ac{KG} operates under set semantics~\cite{w3ConceptsAbstract}, whereas SPARQL operators produce bags.
-The choice between bag and set semantics has a significant impact on the complexity and decidability of query containment~\cite{Chaudhuri1993}.
-For relational \acp{CQ}, \citeauthor{Chaudhuri1993}~\cite{Chaudhuri1993} and \citeauthor{Afrati2010}~\cite{Afrati2010} established that only projection can increase the multiplicity of a result, and the same holds for SPARQL \acp{CQ}, whose only body operator, \texttt{JOIN}, cannot raise it.
-In the context of \ac{UCQ}, the multiplicity can additionally be increased by \texttt{UNION} and by the combination of \texttt{UNION} and \texttt{JOIN}, as defined in \Cref{def_union_multiplicity,def_join_multiplicity}.
-\acp{UCQ} are not the subject of our study; however, in the next sections we introduce \ac{UCFQ}, a subclass of \ac{UCQ}, together with the semantics of federated queries.
-
-
-
-\subsection{Federated Query Execution}
-A \ac{KG} is stored under set semantics, and querying a single endpoint operates under bag-set semantics.
-A federated query, however, combines solution mappings drawn from several \acp{KG} at once, so it is not obvious whether spanning multiple members can introduce duplicate results.
-The following proposition shows that it cannot, even when several federation members hold the same information.
+\subsection{Federated Conjunctive Queries}\label{sec:single_endpoint}
+A federated query combines solution mappings drawn from several \acp{KG} at once, so it is not obvious whether spanning several members can introduce duplicates.
+The following proposition shows that it cannot, even when several members hold the same triples.
 
 \begin{proposition}\label{prop_service_bag_set}
   In a \ac{CQ}, a \texttt{SERVICE} clause returns a set of solution mappings, and therefore does not change the bag-set semantics under which the query is evaluated.
 \end{proposition}
 
 \begin{proof}
-  The SPARQL federated query specification~\cite{w3SPARQLFederated} defines the execution of federated queries with \texttt{SERVICE} clauses as a join between the bag of solution mappings from the preceding execution and the bag of solution mappings returned by the SPARQL service.
-  As presented in \Cref{sec:single_endpoint}, a join alone cannot increase the multiplicity of a bag.
-  The specification does not apply a projection to the pattern of a \texttt{SERVICE} clause, so each federation member returns a set of solution mappings.
-  Thus the service can only return a set, and does not affect the semantics of the SPARQL processing, which remains bag-set.
+  The SPARQL federated query specification~\cite{w3SPARQLFederated} joins the solution mappings returned by a \texttt{SERVICE} clause with those of the rest of the query, and in a federated \ac{CQ} the pattern of a \texttt{SERVICE} clause is a \ac{BGP}, without projection, so each member returns a set.
+  Over sets, only projection can increase the multiplicity of a result of a \ac{CQ}~\cite{Chaudhuri1993, Afrati2010}, so this join returns a set and the query remains under bag-set semantics.
 \end{proof}
 
-\begin{remark}
-  This argument holds only for \acp{CQ} without nested queries.
-  A \texttt{SERVICE} clause holding a subquery with a projection could return duplicates, but the implications of such queries are outside the scope of this study.
-\end{remark}
+Nested queries, whose projection could make a \texttt{SERVICE} clause return duplicates, are outside the scope of this study.
 
 \subsection{\acl{UCFQ}}\label{sec:ucfq}
 
-We define a particular class of federated queries, useful for capturing duplicate information held by different federation members.
-Each triple pattern of the query body is evaluated across several members and the partial results are joined.
+Federation engines that select sources automatically split a query without \texttt{SERVICE} clauses into requests to the members that may answer each part~\cite{schwarte2011fedx, charalambidis2015semagrow, saleem2018costfed, Cheng2021}.
+The simplest, \ac{ESA}~\cite{Cheng2021}, guarantees complete results regardless of how data is distributed.
+We define the class of queries that such join-over-union plans form when each triple pattern is sent separately.
 
 \begin{definition}[\acl{UCFQ}]\label{def_ucfq}
-A \ac{UCFQ} is a multiway join $\fmj(U_1, \dots, U_n)$, optionally followed by a projection, where each operand $U_i = \fmu(\freq_{I_1}^{\mathit{tp}_i}, \dots, \freq_{I_{k_i}}^{\mathit{tp}_i})$ is a multiway union evaluating the same triple pattern $\mathit{tp}_i$ at a subset of federation members $I_1, \dots, I_{k_i}$.
-We call each operand $U_i$ a \emph{branch} of the \ac{UCFQ}, and $\{I_1, \dots, I_{k_i}\}$ its \emph{sub-federation}.
-The requests of $U_i$ may name the variables local to $U_i$ differently.
+A \ac{UCFQ} is a multiway join $\fmj(U_1, \dots, U_n)$, optionally followed by a projection, where each \emph{branch} $U_i = \fmu(\freq_{f_1}^{\mathit{tp}_i}, \dots, \freq_{f_{k_i}}^{\mathit{tp}_i})$ evaluates the triple pattern $\mathit{tp}_i$ at every member of its \emph{sub-federation} $F_i = \{f_1, \dots, f_{k_i}\}$.
 \end{definition}
 
-A variable is \emph{local} to $U_i$ when the head does not select it and no other operand of the join binds it.
-As nothing outside its request refers to such a variable, the request may name it freely without changing the result bag.
+A \ac{UCFQ} written in SPARQL may name a variable differently in the requests of a branch when that variable occurs in no other branch and not in the head, and renaming it apart to a common name does not change the result bag.
+By the \texttt{JOIN} and \texttt{UNION} of \Cref{sec:preliminaries}, a \ac{UCFQ} $Q$ with head $H$ evaluated over a federation $D$ over $F_1 \cup \dots \cup F_n$ returns the bag $\eval{Q}{D}$ with
+\begin{equation}\label{eq_ucfq_semantics}
+  \eval{Q}{D}(\mu) = \sum_{\nu|_H = \mu} \ \prod_{i=1}^{n} \bigl|\{ f \in F_i \mid \nu(\mathit{tp}_i) \in D(f) \}\bigr|,
+\end{equation}
+where $\nu$ ranges over the solution mappings whose domain is the set of variables of $\mathit{tp}_1, \dots, \mathit{tp}_n$, the triple patterns of $Q$.
+A federated \ac{CQ} is the special case where every sub-federation holds a single member.
+Distributing the join over the unions rewrites a \ac{UCFQ} as the \ac{UCQ} with one \ac{CQ} per choice of a member in every sub-federation, $\prod_i k_i$ \acp{CQ} in total, which returns the same bag as join distributes over bag union.
+The \acp{UCFQ} thus lie between the federated \acp{CQ} and the \acp{UCQ}.
+\ac{ESA} is the \ac{UCFQ} whose sub-federations are all the entire federation.
+Engines that prune the members of each triple pattern also produce \acp{UCFQ}, for example query plans produced by the FedX~\cite{schwarte2011fedx} algorithm.
+Algorithms producing union-over-join plans, such as FedUp~\cite{aimonier2024fedup}, fall outside this class.
 
-A \ac{CQ} is the special case where every union ranges over a single member, and every \ac{UCFQ} is a \ac{UCQ}, so the \acp{UCFQ} lie strictly between the \acp{CQ} and the \acp{UCQ}.
-In particular, each triple pattern of a \ac{CQ} is the single-member union $\fmu(\freq_{\mathit{fm}}^{\mathit{tp}})$ over the member $\mathit{fm}$ at which it is evaluated.
-
-\acp{UCFQ} can arise when a federation engine selects sources automatically, as it evaluates each triple pattern at every member that may answer it (\Cref{sec:related_works_fed}).
-For instance, in a federation of a job registry and a social network, both members may store the job and birth date of a person.
-The projection-free \ac{CQ} retrieving each person's job and birth date (\Cref{fig:ucfq-example}, top) would return a set on a single endpoint, but under \ac{ESA} it is evaluated as the \ac{UCFQ} (\Cref{fig:ucfq-example}, bottom), unioning each triple pattern across both members before joining the results.
-Since both members hold the same solution for a person, the join returns that person with multiplicity four, even though every member stores a set. This duplication does not arise with explicit \texttt{SERVICE} clauses in a \ac{CQ}.%
-\footnote{An executable example of the semantics of federated queries, evaluated with the Comunica~\cite{taelman_iswc_resources_comunica_2018} query engine, is available at \url{https://github.com/constraintAutomaton/demo-federated-query-semantic}.}
+In \Cref{eq_ucfq_semantics}, the multiplicity of each branch counts the members of $F_i$ that hold $\nu(\mathit{tp}_i)$, so a triple held by several members multiplies the answers that use it.
+In a federation of a job registry and a social network that both store the job and birth date of a person, the projection-free \ac{CQ} of \Cref{fig:ucfq-example} returns a set on a single endpoint, but under \ac{ESA} it returns that person with multiplicity four, although every member stores a set.\footnote{An executable example using the Comunica~\cite{taelman_iswc_resources_comunica_2018} query engine is available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-demo-federated}\else\url{https://github.com/constraintAutomaton/demo-federated-query-semantic}\fi.}
 
 \begin{figure}[!t]
-  \textbf{The \ac{CQ} as written}
-  \lstinputlisting[style=sparql]{code/ucfq_cq.rq}
-  \textbf{The executed query under \ac{ESA}}
-  \lstinputlisting[style=sparql]{code/ucfq_example.rq}
-  \caption{A \ac{CQ} evaluated as a \ac{UCFQ} under \ac{ESA}.}
+  \begin{minipage}[t]{0.40\linewidth}
+    \textbf{The \ac{CQ} as written}
+    \lstinputlisting[style=sparql]{code/ucfq_cq.rq}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.56\linewidth}
+    \textbf{The \ac{UCFQ} executed under \ac{ESA}}
+    \lstinputlisting[style=sparql]{code/ucfq_example.rq}
+  \end{minipage}
+  \caption{A projection-free \ac{CQ} evaluated as a \ac{UCFQ} under \ac{ESA}.
+  A person whose job and birth date both members hold is returned four times, so the \ac{UCFQ} returns a bag although every member holds a set.}
   \label{fig:ucfq-example}
 \end{figure}
 
-\ac{ESA} is the particular case of \ac{UCFQ} in which every branch ranges over the entire federation $\{\mathit{fm}_1, \dots, \mathit{fm}_m\}$, formalized in \Cref{eq_esa}.
-\begin{equation}
-  \fmj\bigl(\fmu(\freq_{\mathit{fm}_1}^{\mathit{tp}_1}, \dots, \freq_{\mathit{fm}_m}^{\mathit{tp}_1}), \dots, \fmu(\freq_{\mathit{fm}_1}^{\mathit{tp}_n}, \dots, \freq_{\mathit{fm}_m}^{\mathit{tp}_n})\bigr)
-  \label{eq_esa}
-\end{equation}
-
-\ac{ESA} can be classified as a join-over-union query plan.
-Most federated engines produce join-over-union plans, for instance FedX~\cite{schwarte2011fedx}, SemaGrow~\cite{charalambidis2015semagrow}, and CostFed~\cite{saleem2018costfed}, which can likewise be rewritten as \acp{UCFQ}.
-Automatic source selection can, however, produce \ac{CQ} plans of arbitrary shape, for instance, union-over-join plans~\cite{aimonier2024fedup}.
-\ac{UCFQ} therefore does not capture every \ac{CQ} under automatic source selection.
-
-Containment of \acp{UCQ} is undecidable under bag-set semantics (\Cref{sec:related_works_qc}), but this does not settle the strict subclass of \acp{UCFQ}, whose decidability remains open.
-The next section introduces the \ac{BFR}, a transformation showing that evaluating a \ac{UCFQ} is equivalent to evaluating, under bag semantics, a \ac{CQ} whose triple patterns each read the \ac{BKG} of their branch's sub-federation.
-
-
-
 \subsection{\acl{BFR}}\label{sec_bag_federation_reduction}
 
-We propose the \ac{BFR}, a transformation that rewrites a \ac{UCFQ} as a \ac{CQ} evaluated over one \ac{BKG} per branch.
-Intuitively, each branch's sub-federation becomes a virtual member holding the \ac{BKG} of its members, at which the branch's triple pattern is evaluated.
+The \ac{BFR} rewrites a \ac{UCFQ} as a \ac{CQ} evaluated under bag semantics, by treating each sub-federation as a virtual member holding the bag union of its members.
 
-\subfile{proofs/bag_federation_reduction}
-
-\subsection{A Bag-Semantic Reading of FedQPL}\label{sec_fedqpl}
-
-We expressed the queries of the previous sections in the notation of FedQPL (\Cref{def_fedqpl}), an algebra that \citeauthor{Cheng2021}~\cite{Cheng2021} define under set semantics.
-Its operators take and return sets of solution mappings, with $\fmu$ as set union~\cite[Def.~6]{Cheng2021}.
-SPARQL, however, evaluates under bag-set semantics, as the underlying \acp{KG} are sets while the operators applied to them return bags.
-We therefore read $\fmu$ and $\fmj$ as their bag counterparts, which aligns them with the SPARQL operators they lift.
-\citeauthor{Cheng2021} do not adopt this reading and mention a bag semantics of FedQPL only as a direction for future research~\cite{Cheng2021}, which, to our knowledge, has not been pursued since.
-This gap has practical consequences, as it leaves the answers of federated queries under automatic source selection ambiguous, so that engines may return different answers to the same query~\cite{tam2026strengthening}.
-We justify our choice in the remainder of this section.
-
-We first recall how FedQPL defines the result of a query over a federation, and against it the correctness of a source assignment.
-
-\begin{definition}[Federation semantics and correctness, after \citeauthor{Cheng2021}~\cite{Cheng2021}]\label{def_fedqpl_correctness}
-  The evaluation of a \ac{GP} $P$ over a federation $F$ is $[\![P]\!]_F = [\![P]\!]_{G_{\mathit{union}}}$, where $G_{\mathit{union}} = \bigcup_{f \in F} G_f$ is the set union of the \acp{KG} of the federation members~\cite[Def.~3]{Cheng2021}.
-  A FedQPL expression $\varphi$ is \emph{correct} for a \ac{BGP} $B$ over $F$ if its result equals $[\![B]\!]_{G_{\mathit{union}}} = [\![B]\!]_F$~\cite[Def.~7]{Cheng2021}.
+\begin{definition}[\acl{BKG}]\label{def_bkg}
+The \ac{BKG} of a sub-federation $S$ in a federation $D$ is the bag $D(S) = \biguplus_{f \in S} D(f)$, in which a triple $t$ has multiplicity $|\{ f \in S \mid t \in D(f) \}|$.
 \end{definition}
 
-This follows the stated intention that ``the result of a SPARQL query over such a federation should be the same as if the query was executed over the union of all the RDF data available in all the federation members'', and under set semantics \ac{ESA} is correct~\cite[Prop.~1]{Cheng2021}.
-Under a bag-set reading it is not.
-
-\begin{proposition}\label{prop_fedqpl_esa_incorrect}
-Under bag-set semantics and ignoring projection, \ac{ESA} is not correct in general in the sense of \Cref{def_fedqpl_correctness}.
+\begin{proposition}[\acl{BFR}]\label{prop_duplicate_fed_mem}
+A \ac{UCFQ} with branches $(\mathit{tp}_i, F_i)$ returns, on every federation $D$, the same bag as the \ac{CQ} with the same head whose triple pattern $\mathit{tp}_i$ is evaluated over $D(F_i)$.
 \end{proposition}
 
 \begin{proof}
-  Without projection, the evaluation of a \ac{BGP} over the set $G_{\mathit{union}}$ returns each solution mapping once (\Cref{sec:single_endpoint}).
-  The \ac{ESA} expression of \Cref{eq_esa}, on the other hand, returns $\mu$ with multiplicity $\prod_{i} |\{\mathit{fm} \in F : \mu(\mathit{tp}_i) \in G_{\mathit{fm}}\}|$ by \Cref{def_union_multiplicity,def_join_multiplicity}.
-  That multiplicity exceeds one as soon as two members hold a triple matched by the same $\mathit{tp}_i$ under $\mu$, in which case the two bags differ.
+  Fix a branch $i$ and a solution mapping $\nu$ matching $\mathit{tp}_i$, with $m$ the number of members of $F_i$ that hold the triple $\nu(\mathit{tp}_i)$.
+  Each of these members returns $\nu$ once, so by the \texttt{UNION} of \Cref{sec:preliminaries} the branch returns $\nu$ with multiplicity $m$.
+  Over the \ac{BKG} $D(F_i)$ there is no union, but $\nu(\mathit{tp}_i)$ is held by the same $m$ members and thus has multiplicity $m$ (\Cref{def_bkg}), so $\mathit{tp}_i$ returns $\nu$ with multiplicity $m$ as well.
+  Both evaluations therefore give the \texttt{JOIN} and the projection of the query the same bags, and return the same bag.
 \end{proof}
 
-Two readings would make \ac{ESA} correct again while keeping the federation semantics of \Cref{def_fedqpl_correctness} as stated.
-The first assumes that no triple is duplicated across the federation members, so that the set union of their \acp{KG} coincides with their bag union, an assumption that is hard to verify in the open-Web setting and cannot always be enforced.
-The second replaces the union of the plan by an operator that removes the duplicates across members while preserving those each member returns, which in general is more complex than a set union, and for \acp{UCFQ}, whose requests each return a set, reduces to a set union per branch.
-Both depart from the bag union of SPARQL~\cite{w3SPARQLQuery}, and we adopt neither reading.
+The \ac{BFR} is an instance of the correspondence between bag and bag-set semantics through tuple identifiers~\cite{Chaudhuri1993, Jayram2006}, the member holding a triple acting as an identifier that the branch projects away.
+If, within every $F_i$, the triples matching $\mathit{tp}_i$ reside in a single member, every \ac{BKG} the query reads is a set and the \ac{UCFQ} is evaluated under bag-set semantics.
 
-We propose instead to replace the set union $G_{\mathit{union}}$ by the \ac{BKG} of the federation (\Cref{def_bkg}).
-The federation is then a bag rather than a set, so the reading moves from bag-set to bag semantics, which is the transition the \ac{BFR} performs (\Cref{sec_bag_federation_reduction}).
-Applied to \Cref{eq_esa}, \Cref{prop_duplicate_fed_mem} states that the \ac{ESA} expression yields the same bag as evaluating the query body over the \ac{BKG} of the federation, which restores the correctness of \ac{ESA}.
-This reading keeps the \texttt{UNION} of SPARQL and adds no operator to the algebra.
-We adopt it for the remainder of the paper.
+The bags the \ac{BFR} produces are not arbitrary, as all the \acp{BKG} a query reads come from the same federation.
+We call the \acp{BKG} $D(S)$ of all sub-federations $S \subseteq F$ of a federation $D$ a \emph{federation-induced database}.
+In such a database, the multiplicity of a triple in $D(S)$ is at most $|S|$, and the bags of overlapping sub-federations are correlated, as $D(S) \subseteq_b D(S')$ whenever $S \subseteq S'$ and $D(S \cup S') = D(S) \uplus D(S')$ whenever $S \cap S' = \emptyset$.
+Containment of \acp{UCFQ} is therefore containment of the \acp{CQ} the \ac{BFR} returns under bag semantics, restricted to federation-induced databases.
+A condition sufficient for bag containment over every bag database is sufficient over this restricted class, but a condition necessary over every bag database need not be, as \Cref{prop_bkg_sufficient} shows.
+Conversely, a lower bound for general bag containment does not transfer to the restricted class.
+The lower bound comes instead from the special case of federated \acp{CQ}, whose containment includes bag-set containment of \acp{CQ} over a single member, which is NP-hard~\cite{Afrati2010}, so containment of federated \acp{CQ} and of \acp{UCFQ} is NP-hard.
+Whether containment of \acp{UCFQ} is decidable remains open, as is the case for bag and bag-set containment of \acp{CQ}, whereas for \acp{UCQ} it is undecidable (\Cref{sec:related_works_qc}).
+
+\subsection{A Bag-Semantic Reading of FedQPL}\label{sec_fedqpl}
+
+We expressed \acp{UCFQ} in FedQPL, an algebra that \citeauthor{Cheng2021}~\cite{Cheng2021} define under set semantics, with $\fmu$ as set union~\cite[Def.~6]{Cheng2021}.
+They mention a bag semantics of FedQPL only as future work, which, to our knowledge, has not been pursued since.
+This gap leaves the answers of federated queries under automatic source selection ambiguous, so that engines may return different answers to the same query~\cite{tam2026strengthening}.
+FedQPL defines the result of a \ac{BGP} $B$ over a federation $D$ as $\eval{B}{G_{\cup}}$ over the set union $G_{\cup} = \bigcup_{f} D(f)$ of the \acp{KG} of the members~\cite[Def.~3]{Cheng2021}, following the intention that the result ``should be the same as if the query was executed over the union of all the RDF data available in all the federation members'', and calls a plan \emph{correct} for $B$ if it returns this result~\cite[Def.~7]{Cheng2021}.
+Under set semantics \ac{ESA} is correct~\cite[Prop.~1]{Cheng2021}, but under the bag-set semantics of SPARQL it is not.
+
+\begin{proposition}\label{prop_fedqpl_esa_incorrect}
+Under bag-set semantics and without projection, \ac{ESA} is not correct in general.
+\end{proposition}
+
+\begin{proof}
+  As $G_{\cup}$ is a set, $\eval{B}{G_{\cup}}$ returns each solution mapping once by \Cref{eq_cq_semantics}, whereas by \Cref{eq_ucfq_semantics} \ac{ESA} returns $\nu$ with multiplicity $\prod_{i} |\{ f \mid \nu(\mathit{tp}_i) \in D(f) \}|$, which exceeds one as soon as two members hold a triple matched by some $\mathit{tp}_i$ under $\nu$.
+\end{proof}
+
+\ac{ESA} becomes correct again either by assuming that no triple is duplicated across members, which is hard to verify on the Web and cannot always be enforced, or by replacing the union of the plan by an operator removing duplicates across members, which departs from the bag union of SPARQL~\cite{w3SPARQLQuery}.
+We adopt neither, and instead replace the set union $G_{\cup}$ by the \ac{BKG} $D(F)$ of the federation, which moves the reading from bag-set to bag semantics.
+By \Cref{prop_duplicate_fed_mem}, \ac{ESA} then returns the same bag as evaluating $B$ over $D(F)$, which restores its correctness, keeps the \texttt{UNION} of SPARQL, and adds no new operator to the SPARQL algebra.
