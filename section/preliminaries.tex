@@ -1,7 +1,7 @@
 \section{Preliminaries}\label{sec:preliminaries}
 
 \paragraph{RDF and SPARQL.}
-An \ac{RDF}~\cite{w3ConceptsAbstract} \ac{KG} is a set of \emph{triples} $(s, p, o)$ with $s \in \mathcal{I} \cup \mathcal{B}$, $p \in \mathcal{I}$, and $o \in \mathcal{I} \cup \mathcal{B} \cup \mathcal{L}$, where $\mathcal{I}$, $\mathcal{B}$, and $\mathcal{L}$ are the sets of \acp{IRI}, blank nodes, and literals.
+A \acf{RDF}~\cite{w3ConceptsAbstract} \ac{KG} is a set of \emph{triples} $(s, p, o)$ with $s \in \mathcal{I} \cup \mathcal{B}$, $p \in \mathcal{I}$, and $o \in \mathcal{I} \cup \mathcal{B} \cup \mathcal{L}$, where $\mathcal{I}$, $\mathcal{B}$, and $\mathcal{L}$ are the sets of \acp{IRI}, blank nodes, and literals.
 A \emph{triple pattern} $\mathit{tp} = (s, p, o)$ additionally allows variables from a set $\mathcal{V}$ in any position.
 We exclude blank nodes from triple patterns, as SPARQL counts their bindings like those of projected-away variables.\footnote{\url{https://www.w3.org/TR/sparql11-query/\#BGPsparql}}
 A \emph{solution mapping} $\mu$ is a partial function from $\mathcal{V}$ to \ac{RDF} terms, and $\mu(\mathit{tp})$ is the triple obtained by replacing every variable $v$ of $\mathit{tp}$ by $\mu(v)$.

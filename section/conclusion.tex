@@ -3,5 +3,5 @@
 SPARQL queries are evaluated under bag-set semantics and support federation, yet SPARQL query containment has been studied only under set semantics and never for federated queries.
 We showed that federation turns sets into bags, as members holding the same triples duplicate the answers of the join-over-union plans of automatic source selection, which we capture with the \ac{UCFQ} class.
 The \ac{BFR} reduces their containment to bag containment over federation-induced databases, where the classical exact condition is only sufficient, while federated \acp{CQ} reduce to classical containment over located databases.
-Our solver \ac{BFC} returns no incorrect answer on 483 query pairs, where a set-semantics solver returns 54, and decides containment faster than it.
+Our solver \ac{BFC} returns no incorrect answer on 483 query pairs, where a set-semantics solver returns 40, and decides containment faster than it.
 Future work includes an exact condition over federation-induced databases, richer fragments such as \texttt{FILTER} and property paths, and an end-to-end evaluation of caching federated queries built on containment.

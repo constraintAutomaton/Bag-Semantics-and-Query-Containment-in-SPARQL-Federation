@@ -1,14 +1,15 @@
 \appendix
+\renewcommand{\theHsection}{app.\Alph{section}}
 \section{Proofs}\label{app_proofs}
 
 \subsection{Flattening Nested \texttt{SERVICE} Clauses}\label{app_nested}
 
 \begin{proposition}\label{prop_nested_flattening}
 For any \ac{CQ} with nested \texttt{SERVICE} clauses, provided each intermediate endpoint supports SPARQL~1.1 Federated Query, there exists an equivalent \ac{CQ} whose \texttt{SERVICE} clauses all appear at the \ac{BGP} level.
-For instance, \texttt{SERVICE :a \{ ?s ?p ?o . SERVICE :b \{ ?s ?p2 ?o2 \} \}} flattens to \texttt{SERVICE :a \{ ?s ?p ?o \} SERVICE :b \{ ?s ?p2 ?o2 \}}.
 \end{proposition}
 
 \begin{proof}
+For instance, \texttt{SERVICE :a \{ ?s ?p ?o . SERVICE :b \{ ?s ?p2 ?o2 \} \}} flattens to \texttt{SERVICE :a \{ ?s ?p ?o \} SERVICE :b \{ ?s ?p2 ?o2 \}}.
 Let $P_a$ and $P_b$ be the \acp{BGP} of services $a$ and $b$.
 In FedQPL, abusing notation by placing an expression in the superscript of $\freq$, the nested form is $\freq_a^{\fmj(P_a, \freq_b^{P_b})}$.
 By assumption, $a$ applies the evaluation algorithm of the specification~\cite{w3SPARQLFederated} to its body, so it evaluates $P_a$ locally, obtaining $\freq_a^{P_a}$, forwards $P_b$ to $b$ as an independent request, obtaining $\freq_b^{P_b}$, and joins the two, giving $\fmj(\freq_a^{P_a}, \freq_b^{P_b})$, the flattened form.
@@ -30,9 +31,9 @@ Since $\fmj$ is commutative and associative and, without subqueries, variables h
   Taking $k$ larger than $\eval{Q_2}{D}(\mu)$ breaks the containment, as illustrated in \Cref{fig:extra-member-cases}.
 \end{proof}
 
-\section{Procedure for Federated Conjunctive Queries}\label{app_algorithm}
+\section{Containment Procedures}\label{app_algorithm}
 
-\begin{algorithm}[h]
+\begin{algorithm}[H]
   \caption{Deciding containment of federated \acp{CQ}}
   \label{alg_federated_containment}
   \begin{algorithmic}[1]
@@ -54,6 +55,23 @@ Since $\fmj$ is commutative and associative and, without subqueries, variables h
       \State \Return \textbf{false}
     \EndIf
     \State \Return \textbf{true} \textbf{if} \Call{VariableOnto}{$L(Q_1), L(Q_2)$} \textbf{else} \textsc{unknown}
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+  \caption{Deciding containment of \acp{UCFQ}}
+  \label{alg_ucfq_containment}
+  \begin{algorithmic}[1]
+    \Require \acp{UCFQ} $Q_1$ and $Q_2$ with the same head
+    \Ensure whether $Q_1 \sqsubseteq Q_2$, or \textsc{unknown}
+    \State $L_1, L_2 \gets$ the located forms of the \acp{CQ} the \ac{BFR} returns for $Q_1$ and $Q_2$
+    \If{\Call{SubgoalsOnto}{$L_1, L_2$}}
+      \State \Return \textbf{true}
+    \EndIf
+    \If{\textbf{not} \Call{SetContained}{$L_1, L_2$}}
+      \State \Return \textbf{false}
+    \EndIf
+    \State \Return \textsc{unknown}
   \end{algorithmic}
 \end{algorithm}
 

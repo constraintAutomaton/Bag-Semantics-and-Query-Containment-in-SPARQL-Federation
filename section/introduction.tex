@@ -5,10 +5,11 @@ This enables virtual data integration across distributed \acp{KG}, allowing hete
 Federated queries, however, impose substantial computational load on both endpoints and clients.\footnote{The open-Web setting can be fragile. Public SPARQL endpoints frequently experience downtime or performance degradation under load~\cite{buil2013sparql}.}
 This cost is especially acute in workflows such as data analyses, where queries are routinely re-executed or iteratively refined.
 Query containment is a classical problem underpinning the optimizations that avoid such redundant computation, including caching, view selection, query rewriting, and equivalence checking~\cite{Afrati2019-ch1, DOAN201221, Chaudhuri1993}.
+Federation also changes the semantics containment depends on, as members holding the same triple can duplicate the answers of a query.
 
 Existing research on SPARQL query containment has focused on set semantics~\cite{WudageChekol2013, letelier2013static, chekol2012sparql, chekol2012sparql2, Stadler2018, jenaQC, Spasic2023}.
 Yet SPARQL operates under bag-set semantics~\cite{Perez2006, Angles2016, angles2026multiset}, as the underlying database is a set~\cite{w3ConceptsAbstract} while query operators produce bags~\cite{w3SPARQLQuery}, and set-semantic containment does not imply bag-set semantic containment.
-For example,\footnote{Inspired by \citeauthor{Chaudhuri1993}~\cite{Chaudhuri1993}.} the two queries of \Cref{fig:bag-set-example} are contained under set semantics, but under bag-set semantics the contained query returns a person once per job, as projecting away \texttt{?job} introduces duplicates.\footnote{An executable example using the Comunica~\cite{taelman_iswc_resources_comunica_2018} query engine and the SpeCS~\cite{Spasic2023} SPARQL query containment solver is available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-demo-bag-set}\else\url{https://github.com/constraintAutomaton/demo-semantic-query-containment-SPARQL}\fi.}
+For example,\footnote{Inspired by \citeauthor{Chaudhuri1993}~\cite{Chaudhuri1993}.} the two queries of \Cref{fig:bag-set-example} are contained under set semantics, but under bag-set semantics the contained query returns a person once per job, as projecting away \texttt{?job} introduces duplicates.\footnote{An executable example using the Comunica~\cite{taelman_iswc_resources_comunica_2018} query engine and the SpeCS~\cite{Spasic2023} SPARQL query containment solver is available at \ifanonymous\url{https://anonymous.4open.science/r/demo-semantic-query-containment-SPARQL-41EC}\else\url{https://github.com/constraintAutomaton/demo-semantic-query-containment-SPARQL}\fi.}
 Such a containment mistake compromises the integrity of results when containment serves as a cache-hit mechanism, for view selection, or for equivalence checking.
 
 \begin{figure}[!t]
@@ -28,16 +29,16 @@ For a single endpoint, a SPARQL \ac{CQ} is a relational \ac{CQ} over a ternary r
 Federation changes this picture.
 Under automatic source selection, the SPARQL specification does not define the answer of a query over a federation, and its formal semantics rely on set semantics~\cite{Cheng2021, Stolpe2015}.
 Yet an engine that sends a triple pattern to every member that may answer it and combines the answers with the bag union of SPARQL potentially produces duplicates.
-We show, at \Cref{sec_fedqpl}, that these plans cannot be read under set semantics without departing from the bag union of SPARQL.
-Instead of reasoning about them as \acp{UCQ}, whose containment is undecidable, we move the duplicates from the union into the data, which casts the query into a \ac{CQ} under bag semantics, a class with known decidable fragments and sufficient conditions.
-The relational results, which hold over arbitrary sets or bags, do not account for these bags.
+We show, in \Cref{sec_fedqpl}, that these plans cannot be read under set semantics without departing from the bag union of SPARQL.
+Instead of reasoning about them as \acp{UCQ}, whose containment is undecidable in general, we move the duplicates from the union into the data, which casts the query into a \ac{CQ} under bag semantics, a class with known decidable fragments and sufficient conditions.
+The relational results quantify over arbitrary bags, so an exact condition can become only sufficient over the bags that federation produces.
 To the best of our knowledge, query containment of federated SPARQL queries has not been studied.
 
 This paper studies containment of federated conjunctive SPARQL queries and of their unions of a triple pattern across members, excluding nested queries, and makes the following contributions.
 \begin{itemize}
   \item We define \acp{UCFQ}, the federated queries that union each triple pattern across several members and join the results, which lie between \acp{CQ} and \acp{UCQ} and capture join-over-union plans of automatic source selection (\Cref{sec:semantic_federated_q}).
+  \item We introduce the \acf{BFR}, which casts a \ac{UCFQ} into a \ac{CQ} under bag semantics over federation-induced databases, over which the condition of \citeauthor{Afrati2010}~\cite{Afrati2010} that is exact over arbitrary bags is only sufficient (\Cref{sec_bag_federation_reduction,sec:algorithm_ucfq}).
   \item We show that the set semantics of FedQPL~\cite{Cheng2021}, the formal language for federated query plans, does not match SPARQL execution, and propose a bag reading that does (\Cref{sec_fedqpl}).
-  \item We introduce the \acf{BFR}, which casts a \ac{UCFQ} into a \ac{CQ} under bag semantics over federation-induced databases, show that containment of \acp{UCFQ} is NP-hard, and that the condition of \citeauthor{Afrati2010}~\cite{Afrati2010} that is exact over arbitrary bags is only sufficient over these databases (\Cref{sec_bag_federation_reduction,sec:algorithm_ucfq}).
-  \item We reduce containment of federated \acp{CQ} to containment of \acp{CQ} over located databases, and derive necessary conditions on the federation members that reject non-contained pairs in polynomial time (\Cref{sec:federated_queries_query_containment}).
-  \item We implement the resulting procedures in a solver, build a benchmark of 483 federated query pairs, and compare the solver with the set-semantics solver SpeCS~\cite{Spasic2023} (\Cref{sec:evaluation}).
+  \item We derive necessary conditions on the federation members that reject non-contained federated \acp{CQ} in polynomial time, by reducing their containment to containment of \acp{CQ} over located databases (\Cref{sec:federated_queries_query_containment}).
+  \item We implement the resulting procedures in a solver, build a benchmark of 483 federated query pairs, whose non-contained correctness pairs we validate by finding a counter-example through query execution, and compare the solver with the set-semantics solver SpeCS~\cite{Spasic2023} (\Cref{sec:evaluation}).
 \end{itemize}

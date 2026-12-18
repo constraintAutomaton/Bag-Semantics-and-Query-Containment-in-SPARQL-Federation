@@ -1,14 +1,14 @@
 \section{Evaluation}\label{sec:evaluation}
-We implemented the procedures of \Cref{sec:resolution} in a solver we call \acf{BFC}, written in TypeScript, running on the Bun runtime, and parsing, transforming, and generating SPARQL queries with Traqula~\cite{De_Smet_Traqula_Providing_a_2026}.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-solver}\else\url{https://github.com/SPARQL-federated-query-containment/solver}\fi.}
-\textsc{SetContained} delegates set containment to SpeCS~\cite{Spasic2023}, which calls the SMT solver Z3.
-At the time of this study, the latest published version of SpeCS invoked Z3 from a hardcoded path and reported a Z3 timeout or memory exhaustion as non-containment, so we fixed both issues and made the limits of Z3 parameters of SpeCS.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-specs}\else\url{https://github.com/constraintAutomaton/SpeCS/tree/fix/z3-path-from-env}\fi\ and submitted upstream.}
+We implemented the procedures of \Cref{sec:resolution} in a solver we call \acf{BFC}, written in TypeScript, running on the Bun runtime, and parsing, transforming, and generating SPARQL queries with Traqula~\cite{De_Smet_Traqula_Providing_a_2026}.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/solver-F5F1}\else\url{https://github.com/SPARQL-federated-query-containment/solver}\fi.}
+The set containment test of \Cref{sec:resolution} delegates to SpeCS~\cite{Spasic2023}, which calls the SMT solver Z3.
+At the time of this study, the latest published version of SpeCS invoked Z3 from a hardcoded path and reported a Z3 timeout or memory exhaustion as non-containment, so we fixed both issues and made the limits of Z3 parameters of SpeCS.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/SpeCS-122D}.\else\url{https://github.com/constraintAutomaton/SpeCS/tree/fix/z3-path-from-env} and submitted upstream.\fi}
 To the best of our knowledge, no benchmark or implementation exists for bag-set containment of federated SPARQL queries.
 We therefore built a benchmark from established ones, and evaluate the correctness and execution time of \ac{BFC} against SpeCS, as no bag-set SPARQL containment solver exists, and against the time of executing federated queries.
 
 \paragraph{Benchmark.}
-We built the benchmark from LargeRDFBench~\cite{saleem2018largerdfbench} and SPARQL-QC~\cite{WudageChekol2013}, keeping the 63 queries that are federated \acp{CQ} or \acp{UCFQ}.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-benchmark}\else\url{https://github.com/SPARQL-federated-query-containment/benchmark}\fi.}
+We built the benchmark from LargeRDFBench~\cite{saleem2018largerdfbench} and SPARQL-QC~\cite{WudageChekol2013}, keeping the 63 queries that are federated \acp{CQ} or \acp{UCFQ}.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/benchmark-B421}\else\url{https://github.com/SPARQL-federated-query-containment/benchmark}\fi.}
 LargeRDFBench is a benchmark of 32 federated queries over 13 interlinked real-world datasets, designed to compare federation engines.
-Its 17 queries kept are 9 distinct simple queries, each in its form with \texttt{SERVICE} clauses, a federated \ac{CQ}, and in its form without them, which we turn into a \ac{UCFQ} by \ac{ESA} over the members of the benchmark.
+Its 17 queries kept are 9 S queries in their form without \texttt{SERVICE} clauses, which we turn into \acp{UCFQ} by \ac{ESA} over the members of the benchmark, and 8 of them in their form with \texttt{SERVICE} clauses, which are federated \acp{CQ}.
 SPARQL-QC is a benchmark of single-endpoint queries, with and without projection, designed to compare set-semantics containment solvers, and its 46 queries are turned into \acp{CQ} or \acp{UCFQ} by assigning each triple pattern to a member or to a subset of members.
 A pair consists of a contained and a containing query with the expected answer to their containment, obtained by copying a query and applying one of fifteen mutations, listed with their expected answer in the benchmark repository, to the contained query, the containing query, or both.
 For example, replacing an unselected variable by an \ac{IRI} in the contained query yields a contained pair, and adding a triple pattern binding a fresh variable at a new member of the contained query a non-contained one.
@@ -18,29 +18,26 @@ We validated the expected answers of the 194 pairs by evaluating both queries wi
 A counter-example was found for each of the 92 non-contained pairs, and none for the 102 contained ones, whose expected answer rests on the mutation that produced them, as no finite number of databases proves containment.
 
 \paragraph{Setup.}
-We ran both solvers on a machine with two 4-core Intel Xeon E5620 CPUs at 2.40\,GHz and 12\,GB of memory, using Bun~1.4.2 and Z3~4.13.4.
-Each pair is run 20 times and stops at its first failure, after 3 warm-up runs of the first pair per solver, and each run is limited to 8\,GB of memory and to 20 minutes, the timeout of LargeRDFBench~\cite{saleem2018largerdfbench}.
-The evaluated version of \ac{BFC} encodes a sub-federation as a single graph and settles projection-free \ac{UCFQ} pairs with an additional test on the triples each sub-federation duplicates, and the supplemental material identifies it.
-
+We ran both solvers on a machine with an Intel Core Ultra 7 165U CPU and 14\,GB of memory, using Bun~1.3.14 and Z3~4.13.4.
+Each pair is run 5 times and stops at its first failure, after 3 warm-up runs of the first pair per solver, and each run is limited to 8\,GB of memory and to 10 minutes.
 \paragraph{Results.}
 \input{analysis/artifacts/overview/table_all}
 
-\Cref{fig:overview_bfc_specs} summarizes the results over the 483 pairs.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-analysis}\else\url{https://github.com/SPARQL-federated-query-containment/result-analysis}\fi.}
-\ac{BFC} returns no incorrect answer, and answers \textsc{unknown} on 15 pairs, 13 \acp{CQ} where both queries project and no variable-onto containment mapping exists, and 2 \acp{UCFQ} without a subgoals-onto one.
-All 15 are not contained, and SpeCS answers them contained, so a counter-example search over small databases, as performed for validation, could resolve them.
-SpeCS returns 54 incorrect answers.
-Of these, 41 come from the gap between set and bag-set semantics, on pairs that add a fresh variable or drop a variable from the head, and 13 are pairs that widen a sub-federation, which SpeCS wrongly rejects through our single-graph encoding of sub-federations.
-\ac{BFC} is also faster, with a median time over the pairs each answers correctly of 623\,ms against 3128\,ms for SpeCS, and significantly so on the pairs both answer correctly ($p = 2.98 \times 10^{-22}$).
+\Cref{fig:overview_bfc_specs} summarizes the results over the 483 pairs.\footnote{Available at \ifanonymous\url{https://anonymous.4open.science/r/result-analysis-3137}\else\url{https://github.com/SPARQL-federated-query-containment/result-analysis}\fi.}
+\ac{BFC} returns no incorrect answer, and its 14 \textsc{unknown} answers are non-contained pairs where no variable-onto or subgoals-onto containment mapping exists.
+SpeCS returns 40 incorrect answers, on pairs that add a fresh variable or drop a variable from the head, where set and bag-set semantics differ.
+SpeCS expands a \ac{UCFQ} into its exponentially many \acp{CQ}, so it times out on every contained \ac{UCFQ} pair, and \ac{BFC} inherits this through its set containment test.
+\ac{BFC} is also faster, with a median time over the pairs each answers correctly of 237\,ms against 434\,ms for SpeCS, and significantly so on the pairs both answer correctly ($p = 8.20 \times 10^{-5}$).
 Part of this advantage comes from the pairs \ac{BFC} settles with its polynomial necessary conditions or a containment mapping without calling Z3, whereas SpeCS always calls it.
-\ac{BFC} fails on fewer pairs, with 14 timeouts and 24 memory exhaustions against 24 and 33 for SpeCS.
+\ac{BFC} fails on fewer pairs, with 28 timeouts, 24 memory exhaustions and 3 errors against 117, 30 and 10 for SpeCS.
 \input{figure/figure_growth}
 \Cref{fig:growth_bfc_specs} shows how both solvers scale.
-\ac{BFC} answers at least as many pairs as SpeCS at every size, although both answer fewer as the size grows, for instance 22, 10, and 8 of the 25 branching pairs at sizes 10, 100, and 1000 against 20, 6, and 2 for SpeCS.
+\ac{BFC} answers at least as many pairs as SpeCS at every size, although both answer fewer as the size grows, for instance 23, 10, and 8 of the 25 branching pairs at sizes 10, 100, and 1000 against 19, 6, and 2 for SpeCS.
 
 \input{analysis/artifacts/overview/table_largerdfbench}
 
 To put these times in perspective, \Cref{fig:largerdfbench_bfc} compares the mean time of \ac{BFC} with the mean execution times of the complete runs in the published LargeRDFBench results~\cite{saleem2018largerdfbench}, which we recomputed per query category and source selection.
-The mean time of \ac{BFC} is 25.9 times lower than the execution time under automatic source selection, and 1.9 times lower with \texttt{SERVICE} clauses, and only the simple queries with \texttt{SERVICE} clauses execute faster on average than \ac{BFC} decides containment.
+The mean time of \ac{BFC} is 26.3 times lower than the execution time under automatic source selection, and 1.9 times lower with \texttt{SERVICE} clauses, and only the simple queries with \texttt{SERVICE} clauses execute faster on average than \ac{BFC} decides containment.
 These times are measured on a dedicated local network, whereas over public endpoints only 2.3\% of executions under automatic source selection succeed~\cite{crum_iswc_inuse_realworldfed_2026}.
 This comparison bounds a single containment check, whereas a cache checks a new query against every cached query, and reusing a cached answer requires rewriting the query over it.
 The times therefore show that containment is affordable for a few candidate queries, for instance those an index over their members selects, as \Cref{prop_fed_subset} allows, but not that caching pays off, which requires an end-to-end evaluation.

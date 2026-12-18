@@ -4,11 +4,11 @@ Querying federations of distributed data sources lets applications integrate mul
 Query containment for federated SPARQL queries remains unexplored, although federation can turn the sets held by the members into bags when several members hold the same data.
 % Object
 We introduce \emph{\acfp{UCFQ}} as a new class of queries that sits between \aclp{CQ} and \aclp{UCQ},
-to capture federated query forms that are common in SPARQL federations.
+to capture federated queries that send a triple pattern to several members.
 Furthermore, we introduce the \acl{BFR} to transform this new class of queries to \aclp{CQ} under bag semantics.
 % Findings
 We establish how existing techniques decide containment of federated \aclp{CQ} on the fragments where they are exact,
-and show that the transformation yields bags that are not arbitrary, so that a condition necessary and sufficient under general bag semantics is only sufficient for \acsp{UCFQ}.
+and show that the transformation yields bags that are not arbitrary, so that a condition necessary and sufficient under general bag semantics is only sufficient for projection-free \acsp{UCFQ}.
 We then evaluate an implementation of this procedure and show that, unlike a set-semantics solver adapted to federated queries, it produces no incorrect containment result, without degrading performance, for our studied fragment.
 % Perspectives
 Our work offers the basis for optimizations such as caching federated queries.

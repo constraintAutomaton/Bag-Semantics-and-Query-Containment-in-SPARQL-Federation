@@ -39,7 +39,7 @@ Engines that prune the members of each triple pattern also produce \acp{UCFQ}, f
 Algorithms producing union-over-join plans, such as FedUp~\cite{aimonier2024fedup}, fall outside this class.
 
 In \Cref{eq_ucfq_semantics}, the multiplicity of each branch counts the members of $F_i$ that hold $\nu(\mathit{tp}_i)$, so a triple held by several members multiplies the answers that use it.
-In a federation of a job registry and a social network that both store the job and birth date of a person, the projection-free \ac{CQ} of \Cref{fig:ucfq-example} returns a set on a single endpoint, but under \ac{ESA} it returns that person with multiplicity four, although every member stores a set.\footnote{An executable example using the Comunica~\cite{taelman_iswc_resources_comunica_2018} query engine is available at \ifanonymous\url{https://anonymous.4open.science/r/TODO-demo-federated}\else\url{https://github.com/constraintAutomaton/demo-federated-query-semantic}\fi.}
+In a federation of a job registry and a social network that both store the job and birth date of a person, the projection-free \ac{CQ} of \Cref{fig:ucfq-example} returns a set on a single endpoint, but under \ac{ESA} it returns that person with multiplicity four, although every member stores a set.\footnote{An executable example using the Comunica~\cite{taelman_iswc_resources_comunica_2018} query engine \ifanonymous will be available in the camera-ready version\else is available at \url{https://github.com/constraintAutomaton/demo-federated-query-semantic}\fi.}
 
 \begin{figure}[!t]
   \begin{minipage}[t]{0.40\linewidth}
@@ -99,7 +99,7 @@ Under bag-set semantics and without projection, \ac{ESA} is not correct in gener
 \end{proposition}
 
 \begin{proof}
-  As $G_{\cup}$ is a set, $\eval{B}{G_{\cup}}$ returns each solution mapping once by \Cref{eq_cq_semantics}, whereas by \Cref{eq_ucfq_semantics} \ac{ESA} returns $\nu$ with multiplicity $\prod_{i} |\{ f \mid \nu(\mathit{tp}_i) \in D(f) \}|$, which exceeds one as soon as two members hold a triple matched by some $\mathit{tp}_i$ under $\nu$.
+  As $G_{\cup}$ is a set, $\eval{B}{G_{\cup}}$ returns each solution mapping once by \Cref{eq_cq_semantics}, whereas by \Cref{eq_ucfq_semantics} \ac{ESA} returns $\nu$ with multiplicity $\prod_{i} |\{ f \in F_i \mid \nu(\mathit{tp}_i) \in D(f) \}|$, which exceeds one for an answer $\nu$ as soon as two members hold $\nu(\mathit{tp}_i)$ for some $i$.
 \end{proof}
 
 \ac{ESA} becomes correct again either by assuming that no triple is duplicated across members, which is hard to verify on the Web and cannot always be enforced, or by replacing the union of the plan by an operator removing duplicates across members, which departs from the bag union of SPARQL~\cite{w3SPARQLQuery}.
